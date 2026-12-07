@@ -15,7 +15,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sPMUxBNrM9jCgvm5MWcw5O43YiiOxDfzE7FL8895QPg='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OtarkfwLIfcr2V3+9oi+lDw3oNdDX5LofDLKZmS2NUY='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Habits</title>
@@ -593,6 +593,10 @@
   .ch-acts { display:flex; gap:6px; }
   .ch-acts button { font-size:12px; padding:4px 8px; }
   .cc-week { white-space:pre-wrap; font-size:13px; line-height:1.5; }
+  .cc-rated { align-items:center; }
+  .cc-face { display:inline-flex; width:28px; height:28px; }
+  .cc-face svg { width:100%; height:100%; }
+  .cc-ratedtxt { font-size:13px; }
   .coach-out { white-space:pre-wrap; overflow-wrap:anywhere; font-family:ui-monospace,Menlo,monospace; font-size:12px; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:8px; margin-top:8px; }
 </style>
 </head>
@@ -2418,7 +2422,7 @@ const App = (function () {
   // or edited by hand is never overwritten. Demo mode keeps none of this in browser storage (see saveOut).
   let coachMemCode='';      // demo mode only: never written to browser storage
   let coachMem={};          // demo mode only: link state for this page view
-  let coachLastResult='', coachBusy=false, coachAutoTried=false, coachMsg='', coachFeelMsg='';
+  let coachLastResult='', coachBusy=false, coachAutoTried=false, coachMsg='', coachFeelMsg='', coachFeelEdit=false;
   function coachObj(){ if(standalone) return coachMem; data.coach=data.coach||{}; return data.coach; }
   function coachPeek(){ return standalone?coachMem:(data&&data.coach)||{}; }
   function coachCode(){ if(standalone) return coachMemCode; return (data&&data.coach&&typeof data.coach.code==='string')?data.coach.code:''; }
@@ -2609,6 +2613,7 @@ const App = (function () {
     const sum=res.status===200?sanSummary(raw):null;
     if(!sum){ coachMsg=manual?('Cycling Coach sent something this version can’t read'+(raw&&raw.version!==1&&raw.version!=null?' (feed version '+String(raw.version).slice(0,10)+')':'')+'. Showing the last sync.'):''; render(); return; }
     c.state=''; c.sum=sum; c.syncedAt=new Date().toISOString();
+    if(!sum.demo&&sum.today&&sum.ready&&sum.ready.self){ data.feel=data.feel||{}; data.feel[sum.today]=Math.round(sum.ready.self); }   // rated in Cycling Coach: keep it here too
     let lr={added:0,kept:0}; if(!sum.demo){ lr=logRides(sanRides(raw.rides)); applyPlan(sum); storeRecovery(raw.past); }
     coachMsg=manual?('Synced'+(lr.added?(' · '+lr.added+' new ride'+(lr.added===1?'':'s')+' logged'):'')+(lr.kept?(' · '+lr.kept+' ride'+(lr.kept===1?'':'s')+' left out on '+lr.heldDays.map(shortDay).join(', ')+', which you filled in yourself. Review them in Settings'):'')+'.'):'';
     persist(); render();
@@ -2749,10 +2754,17 @@ const App = (function () {
       if(fresh){ const parts=[]; if(s.ready.level) parts.push(READY_WORDS[s.ready.level]); parts.push(s.tw.rode?('Ridden today: '+fmtDur(s.tw.rode)+' ✓'):'Not ridden yet'); line(parts.join(' · ')); }
       else line('Readiness and today’s ride appear after the next sync.');
     } else if(code&&!c.state){ line('Not synced yet. Habits syncs when it opens, or tap Sync.'); }
-    // morning feel: shown while linked
-    if(code){ const fr=el('div','ci-row'); fr.appendChild(tx('span','ci-l','How do you feel this morning?'));
-      fr.appendChild(moodPicker(feels()[today]||0,v=>{ data.feel=data.feel||{}; if(v) data.feel[today]=v; else delete data.feel[today]; persist(); if(v) coachSendFeel(v); else { coachFeelMsg=''; render(); } }));
-      card.appendChild(fr); if(coachFeelMsg) card.appendChild(tx('div','ci-note',coachFeelMsg)); }
+    // morning feel: if Cycling Coach already has today's rating (given there or here), show it; otherwise ask
+    if(code){ const coachV=(s&&!s.demo&&s.today===today&&s.ready&&s.ready.self)?Math.round(s.ready.self):0;
+      if(coachV&&!coachFeelEdit){ const fr=el('div','ci-row cc-rated'); fr.appendChild(tx('span','ci-l','How you feel this morning'));
+        fr.appendChild(el('span','cc-face',moodFace(coachV)));   // moodFace: fixed icon markup for a whole number 1-5
+        const w=MOOD_WORDS[coachV]||''; fr.appendChild(tx('span','cc-ratedtxt',coachV+' · '+w.charAt(0).toUpperCase()+w.slice(1)+' · saved in Cycling Coach'));
+        const ch=el('button','ghost ci-link','Change'); ch.type='button'; ch.title='Change today’s rating (sends it to Cycling Coach)'; ch.onclick=()=>{ coachFeelEdit=true; coachFeelMsg=''; render(); }; fr.appendChild(ch);
+        card.appendChild(fr); }
+      else { const fr=el('div','ci-row'); fr.appendChild(tx('span','ci-l','How do you feel this morning?'));
+        fr.appendChild(moodPicker(feels()[today]||0,v=>{ data.feel=data.feel||{}; if(v) data.feel[today]=v; else delete data.feel[today]; persist(); if(v){ coachFeelEdit=false; coachSendFeel(v); } else { coachFeelMsg=''; render(); } }));
+        card.appendChild(fr); }
+      if(coachFeelMsg) card.appendChild(tx('div','ci-note',coachFeelMsg)); }
     const nHeld=c.held?Object.keys(c.held).length:0;
     if(nHeld&&!coachMsg) card.appendChild(tx('div','ci-note','Rides on '+nHeld+' day'+(nHeld===1?'':'s')+' you filled in yourself are waiting for review in Settings (⚙).'));
     const foot=[]; if(c.syncedAt) foot.push('Last synced '+syncedWhen(c.syncedAt)); if(coachMsg) foot.push(coachMsg);
