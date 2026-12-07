@@ -77,6 +77,25 @@ jobs:
               if f"'sha256-{digest}'" not in csp.group(1):
                   errors.append(f"CSP script hash is stale: update script-src to 'sha256-{digest}'")
 
+          # Guard the rest of the policy so it can't be loosened by accident: one script by hash,
+          # one network address (the Cycling Coach app on this computer), and nothing else that
+          # could run code, embed pages, submit forms or rewrite links.
+          if meta:
+              pol = {}
+              for part in meta.group(1).split(";"):
+                  bits = part.split()
+                  if bits: pol[bits[0].lower()] = bits[1:]
+              want = {"default-src": ["'none'"], "connect-src": ["http://127.0.0.1:8765"], "object-src": ["'none'"],
+                      "base-uri": ["'none'"], "form-action": ["'none'"], "frame-src": ["'none'"], "worker-src": ["'none'"]}
+              for k, v in want.items():
+                  if pol.get(k) != v:
+                      errors.append(f"CSP {k} must be exactly {' '.join(v)} (found: {' '.join(pol.get(k, ['(missing)']))})")
+              ss = pol.get("script-src", [])
+              if len(ss) != 1 or not re.fullmatch(r"'sha256-[A-Za-z0-9+/=]+'", ss[0]):
+                  errors.append("CSP script-src must be a single 'sha256-…' hash: no hosts, 'unsafe-inline' or 'unsafe-eval'")
+          if scripts and re.search(r"\bconsole\.(log|info|debug|warn|error|trace|dir)\s*\(", scripts[0]):
+              print("::warning::index.html calls console.*; make sure nothing logged can include the link code or note contents.")
+
           # Warn (don't fail) if index.html changed but the version wasn't bumped:
           # desktop users would keep the old copy until the next version bump.
           tag = f"v{version}"
