@@ -15,7 +15,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3y0lWgUKmTfPW0wTCVC80PH+d0zTpdIEKTqiDGLN5Uo='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dOxdpZnip4o31XtwmwWfK15x6fW10U7liR9T8/g0szs='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Habits</title>
@@ -2556,7 +2556,7 @@ const App = (function () {
   const VERDICT_WORDS={ early:'Too early to say', on:'On track', slipping:'Slipping', behind:'Behind' };
   function coachTrainingCard(){
     const s=coachPeek().sum; if(!s||s.demo) return null;
-    const card=el('div','tr-summary cc-train'); card.appendChild(tx('div','tr-sec','🚴 From Cycling Coach'));
+    const card=el('div','tr-summary cc-train'); card.appendChild(tx('div','tr-sec','From Cycling Coach'));
     const stats=el('div','trs-row');
     const stat=(v,l)=>{ const b=el('div','trs-stat'); b.appendChild(tx('div','trs-big',v)); b.appendChild(tx('div','small',l)); stats.appendChild(b); };
     if(s.pct!=null) stat(Math.round(s.pct)+'%','of the plan followed');
@@ -2742,11 +2742,11 @@ const App = (function () {
   function coachCard(){
     const c=coachPeek(); const code=coachCode(); if(!code&&!c.sum) return null;
     const today=todayStr(), s=c.sum; const card=el('div','tgcard cc-card');
-    const top=el('div','tg-top'); top.appendChild(tx('span',null,'🚴 Cycling Coach'));
+    const top=el('div','tg-top'); top.appendChild(tx('span',null,'Cycling Coach'));
     if(code){ const sb=el('button','ghost ci-link',coachBusy?'Syncing…':'↻ Sync'); sb.type='button'; sb.disabled=coachBusy; sb.title='Get the latest from Cycling Coach'; sb.onclick=(e)=>{ e.stopPropagation(); coachSync(true); }; top.appendChild(sb); }
     card.appendChild(top);
     const line=(text,cls)=>card.appendChild(tx('div',cls||'cc-line',text));
-    if(c.state==='badcode') line('Wrong link code. Fix it in Settings (⚙), then tap Sync.','cc-warn');
+    if(c.state==='badcode') line('Wrong link code. Fix it in Settings (the gear button at the top), then tap Sync.','cc-warn');
     else if(c.state==='off') line('The link is switched off in Cycling Coach. Turn it on there, then tap Sync.','cc-warn');
     else if(coachLocked()) line('Paused after too many wrong codes, until '+new Date(+c.lockUntil).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'.','cc-warn');
     if(s&&s.demo){ line('Cycling Coach is showing demo numbers, so nothing from it is shown here.'); }
@@ -2779,7 +2779,7 @@ const App = (function () {
         card.appendChild(fr); }
       if(coachFeelMsg) card.appendChild(tx('div','ci-note',coachFeelMsg)); }
     const nHeld=c.held?Object.keys(c.held).length:0;
-    if(nHeld&&!coachMsg) card.appendChild(tx('div','ci-note','Rides on '+nHeld+' day'+(nHeld===1?'':'s')+' you filled in yourself are waiting for review in Settings (⚙).'));
+    if(nHeld&&!coachMsg) card.appendChild(tx('div','ci-note','Rides on '+nHeld+' day'+(nHeld===1?'':'s')+' you filled in yourself are waiting for review in Settings (the gear button at the top).'));
     const foot=[]; if(c.syncedAt) foot.push('Last synced '+syncedWhen(c.syncedAt)); if(coachMsg) foot.push(coachMsg);
     if(foot.length) card.appendChild(tx('div','cc-foot',foot.join(' · ')));
     return card;
@@ -2787,7 +2787,7 @@ const App = (function () {
 
   /* -- Settings section -- */
   function coachSection(){
-    const sec=el('div','field coachsec'); sec.appendChild(tx('label',null,'🚴 Cycling Coach link'));
+    const sec=el('div','field coachsec'); sec.appendChild(tx('label',null,'Cycling Coach link'));
     sec.appendChild(tx('div','small','Reads your plan and rides from the Cycling Coach app on this computer (127.0.0.1:8765) and talks to nothing else. It sends only the link code and, when you rate how you feel in the morning, that one number. It syncs once when Habits opens and when you tap Sync; if the coach can’t be reached (Mac asleep, or on your phone), the last sync stays on screen.'));
     const out=el('div','coach-out'); out.setAttribute('role','status'); out.setAttribute('aria-live','polite');
     const copyBtn=el('button','ghost','Copy result'); copyBtn.type='button'; copyBtn.style.display='none';
