@@ -15,7 +15,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bX4ZdaqhBgt5qZXoi6mBEf2yL7LPhzxkAKk9cZT+kuQ='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OZVom95L6e3LwGZr2h1FmOE+3TMJvkHRSi4/im5bg1Q='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Habits</title>
@@ -580,6 +580,11 @@
   .tr-badge:not(.got) .tr-ic { opacity:.45; filter:grayscale(1); }
   .tr-badge:not(.got) .tr-name { color:var(--text-soft); }
   :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .cc-card .tg-top { align-items:center; }
+  .cc-workout { font-size:15px; font-weight:600; margin:2px 0 4px; }
+  .cc-line { font-size:13px; color:var(--fg); margin:2px 0; }
+  .cc-warn { font-size:13px; color:var(--danger); margin:2px 0; }
+  .cc-foot { font-size:11px; color:var(--muted); margin-top:6px; }
   .coach-out { white-space:pre-wrap; overflow-wrap:anywhere; font-family:ui-monospace,Menlo,monospace; font-size:12px; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:8px; margin-top:8px; }
 </style>
 </head>
@@ -940,6 +945,7 @@ const App = (function () {
     if(standalone){ try{ const s=localStorage.getItem('sn-habits-standalone'); if(s) data=boardFromText(s); }catch(e){} }
     ensureGamSeed();
     lastSerialized=JSON.stringify(data); undoStack.length=0; healthDismissed=false; render();
+    coachAutoSync();
   }
   function migrate(d){ if(!d||typeof d!=='object'||Array.isArray(d)) d={}; d.schema=d.schema||1;
     d.habits=(Array.isArray(d.habits)?d.habits:[]).filter(h=>h&&typeof h==='object'&&!Array.isArray(h));
@@ -988,7 +994,7 @@ const App = (function () {
     const byId=(src,valueFn)=>{ const out=Object.create(null); if(src&&typeof src==='object') Object.keys(src).forEach(hid=>{ if(!live.has(hid)) return; const m=pickDateMap(src[hid],valueFn); if(m) out[hid]=m; }); return out; };
     d.log=byId(d.log,v=>{ if(v===true) return true; if(v==='skip') return 'skip'; if(typeof v==='number'&&isFinite(v)) return v; return undefined; });
     d.notes=byId(d.notes,v=>typeof v==='string'?v:undefined);
-    d.metrics=byId(d.metrics,v=>{ if(!v||typeof v!=='object') return undefined; const o={dist:Number(v.dist)||0,min:Number(v.min)||0,rpe:Number(v.rpe)||0}; return (o.dist||o.min||o.rpe)?o:undefined; });
+    d.metrics=byId(d.metrics,v=>{ if(!v||typeof v!=='object') return undefined; const o={dist:Number(v.dist)||0,min:Number(v.min)||0,rpe:Number(v.rpe)||0}; const w=Math.round(Number(v.w)); if(Number.isFinite(w)&&w>0&&w<=3000) o.w=w; return (o.dist||o.min||o.rpe)?o:undefined; });
     d.entries=(Array.isArray(d.entries)?d.entries:[]).filter(e=>e&&typeof e==='object'&&goodDate(e.date)&&typeof e.text==='string').slice(0,100000)
       .map(e=>({ id:goodId(e.id)?e.id:id(), date:e.date, text:e.text, mood:nInt(e.mood,0,5,0), prompt:(typeof e.prompt==='string'?e.prompt:'').slice(0,500) }));
     // Weight (stored in lb, one per day), end-of-day ratings (1-5) and experiments: known fields and types only.
@@ -1013,7 +1019,8 @@ const App = (function () {
         reviewedOn:outcome?(goodDate(x.reviewedOn)?x.reviewedOn:x.date):null,
         reflection:(typeof x.reflection==='string'?x.reflection:'').slice(0,100000) }; });
     // Cycling Coach link: only a well-formed code is kept
-    { const co=d.coach; if(co&&typeof co==='object'&&!Array.isArray(co)&&typeof co.code==='string'&&COACH_CODE_OK.test(co.code)) d.coach={code:co.code}; else delete d.coach; }
+    { const tc=tidyCoach(d.coach); if(tc) d.coach=tc; else delete d.coach; }
+    { const f=pickDateMap(d.feel,v=>{ const n=Number(v); return (Number.isInteger(n)&&n>=1&&n<=5)?n:undefined; }); if(f) d.feel=f; else delete d.feel; }
     const st=(d.settings&&typeof d.settings==='object'&&!Array.isArray(d.settings))?d.settings:{};
     d.settings={ unit:st.unit==='km'?'km':'mi', weekStart:st.weekStart===0?0:1, celebrate:st.celebrate!==false,
       goalMin:nInt(st.goalMin,0,10080,0), goalDist:Math.min(100000,Math.max(0,Math.round((Number(st.goalDist)||0)*100)/100)),
@@ -1059,10 +1066,11 @@ const App = (function () {
   /* ---- optional workout metrics (distance/time/RPE) attached to any habit's day ---- */
   function metricOf(hid,iso){ return (data.metrics && data.metrics[hid] && data.metrics[hid][iso]) || null; }
   function setMetric(hid,iso,obj){ data.metrics=data.metrics||{}; const m=data.metrics[hid]=data.metrics[hid]||{};
-    const clean = obj && ((+obj.dist>0)||(+obj.min>0)||(+obj.rpe>0)) ? {dist:+obj.dist||0, min:+obj.min||0, rpe:+obj.rpe||0} : null;
+    const prevW=(m[iso]&&+m[iso].w)||0, w=(obj&&obj.w!==undefined)?(Math.round(+obj.w)||0):prevW;
+    const clean = obj && ((+obj.dist>0)||(+obj.min>0)||(+obj.rpe>0)) ? Object.assign({dist:+obj.dist||0, min:+obj.min||0, rpe:+obj.rpe||0}, (w>0&&w<=3000)?{w}:{}) : null;
     if(clean) m[iso]=clean; else delete m[iso]; if(Object.keys(m).length===0) delete data.metrics[hid]; }
   function hasMetric(hid,iso){ const m=metricOf(hid,iso); return !!(m && ((+m.dist>0)||(+m.min>0)||(+m.rpe>0))); }
-  function metricSummary(m,h){ if(!m) return ''; const p=[]; if(+m.dist) p.push(distStr(m.dist)); if(+m.min) p.push(fmtDur(m.min)); if(+m.rpe) p.push('RPE '+(+m.rpe)); return p.join(' · '); }
+  function metricSummary(m,h){ if(!m) return ''; const p=[]; if(+m.dist) p.push(distStr(m.dist)); if(+m.min) p.push(fmtDur(m.min)); if(+m.w) p.push((+m.w)+' W'); if(+m.rpe) p.push('RPE '+(+m.rpe)); return p.join(' · '); }
   function setLog(h,iso,value){ const m=data.log[h.id]=data.log[h.id]||{}; if(value===false||value==null||value===0) delete m[iso]; else m[iso]=value;
     if(Object.keys(m).length===0) delete data.log[h.id]; }
   function toggleCheck(h,iso){ setLog(h,iso, logVal(h,iso)===true?false:true); }
@@ -1459,6 +1467,7 @@ const App = (function () {
     // gamification: level + XP bar, with a brief +XP flash when it grows
     const xpNow=totalXP(); const gain=(lastXPSeen!=null && xpNow>lastXPSeen) ? (xpNow-lastXPSeen) : 0; lastXPSeen=xpNow;
     const lb=levelBar(); if(gain>0) lb.appendChild(el('span','lv-gain','+'+gain+' XP')); wrap.appendChild(lb);
+    const ccd=coachCard(); if(ccd) wrap.appendChild(ccd);
     const tgc=trainingGoalCard(); if(tgc) wrap.appendChild(tgc);
     const dcc=decisionDueCard(); if(dcc) wrap.appendChild(dcc);
     wrap.appendChild(checkinCard());
@@ -2356,13 +2365,13 @@ const App = (function () {
   /* ---- export / backup (all local) ---- */
   function csvCell(v){ v=String(v==null?'':v); return /[",\n]/.test(v)?('"'+v.replace(/"/g,'""')+'"'):v; }
   function buildCSV(){
-    const rows=[['date','habit','status','count','distance_'+distUnit(),'minutes','rpe','note']];
+    const rows=[['date','habit','status','count','distance_'+distUnit(),'minutes','rpe','note','avg_watts']];
     const act=data.habits;
     act.forEach(h=>{ const lg=data.log[h.id]||{}; const mt=data.metrics[h.id]||{}; const nt=data.notes[h.id]||{};
       const dates=new Set([...Object.keys(lg),...Object.keys(mt),...Object.keys(nt)]);
       Array.from(dates).sort().forEach(d=>{ const v=lg[d]; const m=mt[d]||{};
         const status=v==='skip'?'rest':(v===true?'done':(typeof v==='number'?'count':''));
-        rows.push([d,h.name,status,(typeof v==='number'?v:''),(m.dist?(Math.round(distDisp(m.dist)*100)/100):''),(m.min||''),(m.rpe||''),nt[d]||'']); }); });
+        rows.push([d,h.name,status,(typeof v==='number'?v:''),(m.dist?(Math.round(distDisp(m.dist)*100)/100):''),(m.min||''),(m.rpe||''),nt[d]||'',(m.w||'')]); }); });
     (data.entries||[]).forEach(e=>rows.push([e.date,'(journal)','entry','','','','',e.text]));
     return rows.map(r=>r.map(csvCell).join(',')).join('\n');
   }
@@ -2379,22 +2388,132 @@ const App = (function () {
   function restoreFromText(text){ let p=null; try{ p=JSON.parse(text); }catch(e){ uiInfo('That file isn’t valid JSON.'); return; }
     if(!p||!Array.isArray(p.habits)){ uiInfo('That doesn’t look like a Habits backup.'); return; }
     uiConfirm('Replace ALL current habits and history with this backup? This can’t be undone.', ()=>{ const keepCode=standalone?'':coachCode(); data=migrate(p); if(keepCode) data.coach={code:keepCode}; ensureGamSeed(); persist(); render(); uiInfo('Backup restored.'); }); }
-  /* ---- Cycling Coach link, step 0: connection test only ----
+  /* ---- Cycling Coach link (release A: sync, Today card, ride log, morning feel) ----
      Talks to exactly one place, the Cycling Coach app on this computer (COACH_BASE), and only when you tap
      "Test connection". The link code is kept in the note's data (which Standard Notes encrypts); it is
      never logged, never put in a URL, never shown again after saving, and left out of backups.
      Nothing from the note is sent. The CSP's connect-src allows this one address and nothing else. */
   const COACH_BASE='http://127.0.0.1:8765';
   const COACH_CODE_OK=/^[\x21-\x7E]{4,256}$/;   // printable ASCII, no spaces: safe in a header
-  let coachLockUntil=0;     // after a 429, stop for ten minutes (memory only)
+  // What the note keeps for the link (data.coach): the code, the last good summary (sanitised and compact), which habit
+  // gets rides, ids of rides already handled, and a snapshot of what the link itself wrote on each day, so a day you typed
+  // or edited by hand is never overwritten. Demo mode keeps none of this in browser storage (see saveOut).
   let coachMemCode='';      // demo mode only: never written to browser storage
-  let coachLastResult='';
-  function coachCode(){ if(standalone) return coachMemCode; return (data.coach&&typeof data.coach.code==='string')?data.coach.code:''; }
-  function setCoachCode(code){ if(standalone){ coachMemCode=code||''; return; }
-    if(code){ data.coach=Object.assign({},data.coach,{code}); } else if(data.coach){ delete data.coach.code; if(!Object.keys(data.coach).length) delete data.coach; }
-    persist(); }
-  // Backups and the undo copy never need the secret; the backup file is not encrypted.
+  let coachMem={};          // demo mode only: link state for this page view
+  let coachLastResult='', coachBusy=false, coachAutoTried=false, coachMsg='', coachFeelMsg='';
+  function coachObj(){ if(standalone) return coachMem; data.coach=data.coach||{}; return data.coach; }
+  function coachPeek(){ return standalone?coachMem:(data&&data.coach)||{}; }
+  function coachCode(){ if(standalone) return coachMemCode; return (data&&data.coach&&typeof data.coach.code==='string')?data.coach.code:''; }
+  function coachLocked(){ return Date.now()<(+coachPeek().lockUntil||0); }
+  function coachSetLock(){ coachObj().lockUntil=Date.now()+10*60000; }
+  // Removing the code also scrubs it from the in-memory undo history, so Undo can't bring it back.
+  function scrubUndoCode(){ for(let i=0;i<undoStack.length;i++){ try{ const o=JSON.parse(undoStack[i]); if(o&&o.coach&&o.coach.code){ delete o.coach.code; undoStack[i]=JSON.stringify(o); } }catch(e){} } }
+  function setCoachCode(code){
+    if(standalone){ coachMemCode=code||''; coachMem.state=''; coachMem.lockUntil=0; if(!code) coachMem={}; return; }
+    const c=coachObj();
+    if(code){ c.code=code; c.state=''; c.lockUntil=0; }
+    else { ['code','sum','syncedAt','state','lockUntil'].forEach(k=>delete c[k]); }   // keeps habit choice and ride ids, so relinking never duplicates rides
+    if(!Object.keys(c).length) delete data.coach;
+    persist(); if(!code) scrubUndoCode(); }
+  // Backups never carry the secret; the backup file is not encrypted.
   function dataWithoutSecrets(){ const c=JSON.parse(JSON.stringify(data)); if(c.coach){ delete c.coach.code; if(!Object.keys(c.coach).length) delete c.coach; } return c; }
+
+  /* -- feed sanitising: everything from the coach is data; only known fields of the right type and size are kept -- */
+  const cStr=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,n):null;
+  const cNum=(v,lo,hi)=>{ if(v===null||v===undefined||v==='') return null; const x=Number(v); return (Number.isFinite(x)&&x>=lo&&x<=hi)?x:null; };
+  const cEnum=(v,list)=>list.includes(v)?v:null;
+  const cObj=v=>(v&&typeof v==='object'&&!Array.isArray(v))?v:null;
+  function sanSummary(raw){
+    if(!cObj(raw)||raw.version!==1) return null;
+    if(raw.demo===true) return { v:1, demo:true };
+    const tw=cObj(raw.todayWorkout)||{}, rd=cObj(raw.readiness)||{}, ftp=cObj(raw.ftp), race=cObj(raw.race), wk=cObj(raw.weeklySummary);
+    return { v:1, demo:false, gen:cStr(raw.generatedAt,40), today:goodDate(raw.today)?raw.today:null,
+      tw:{ title:cStr(tw.title,80), min:cNum(tw.minutes,0,1440)||0, changed:tw.changedByCheckin===true, orig:cStr(tw.originalTitle,80), rode:cNum(tw.rodeMin,0,1440)||0 },
+      ready:{ level:cEnum(rd.level,['go','easy','rest']), self:cNum(rd.selfRating,1,5) },
+      up:(Array.isArray(raw.upcoming)?raw.upcoming:[]).slice(0,14).filter(u=>cObj(u)&&goodDate(u.date)).map(u=>({ d:u.date, title:cStr(u.title,80), min:cNum(u.minutes,0,1440)||0, hard:u.hard===true })),
+      past:(Array.isArray(raw.past)?raw.past:[]).slice(-31).filter(p=>cObj(p)&&goodDate(p.date)).map(p=>{ const pl=cObj(p.planned);
+        return { d:p.date, pt:pl?cStr(pl.title,80):null, pm:pl?(cNum(pl.min,0,1440)||0):null, rode:cNum(p.rodeMin,0,1440)||0, st:cEnum(p.status,['followed','partial','missed','excused']) }; }),
+      streak:cNum(raw.streakDays,0,100000), pct:cNum(raw.planFollowedPct,0,100),
+      ftp:ftp?{ cur:cNum(ftp.current,0,3000), tgt:cNum(ftp.target,0,3000), by:goodDate(ftp.targetDate)?ftp.targetDate:null, onPace:typeof ftp.onPace==='boolean'?ftp.onPace:null }:null,
+      race:race?{ name:cStr(race.name,80), days:cNum(race.daysTo,-100000,100000), verdict:cEnum(race.verdict,['early','on','slipping','behind']) }:null,
+      week:wk&&(cStr(wk.text,4000)||'').trim()?{ of:goodDate(wk.weekOf)?wk.weekOf:null, text:cStr(wk.text,4000) }:null };
+  }
+  function sanRides(arr){ const today=todayStr(); return (Array.isArray(arr)?arr:[]).slice(0,500).filter(r=>cObj(r)&&r.cycling===true&&goodDate(r.date)&&r.date<=today)
+    .map(r=>({ id:(typeof r.id==='number'&&Number.isFinite(r.id))?String(r.id):r.id, date:r.date, min:cNum(r.minutes,0,1440)||0, km:cNum(r.km,0,2000), w:cNum(r.avgWatts,0,3000) }))
+    .filter(r=>typeof r.id==='string'&&/^[A-Za-z0-9_.:-]{1,64}$/.test(r.id)&&(r.min>0||r.km>0)); }
+
+  /* -- automatic ride log: stats only (never ticks the habit), each ride id once, never over a day you entered yourself -- */
+  function coachHabit(){ const hid=coachPeek().habitId; return hid?data.habits.find(h=>h.id===hid&&!h.archived)||null:null; }
+  function logRides(rides){
+    const c=coachObj(), h=coachHabit(); const res={added:0,kept:0}; if(!h) return res;
+    c.rides=c.rides||{}; if(c.autoHabit!==h.id){ c.auto={}; c.autoHabit=h.id; } c.auto=c.auto||{};
+    const byDay={};
+    rides.forEach(r=>{ if(c.rides[r.id]) return; c.rides[r.id]=r.date; (byDay[r.date]=byDay[r.date]||[]).push(r); });
+    Object.keys(byDay).sort().forEach(d=>{
+      const cur=metricOf(h.id,d), snap=c.auto[d];
+      const mine=!cur || (snap && Math.abs((+cur.dist||0)-snap.dist)<0.005 && (+cur.min||0)===snap.min && (+cur.rpe||0)===(snap.rpe||0));
+      if(!mine){ res.kept+=byDay[d].length; return; }        // you typed or edited this day: leave it alone
+      const baseWm=cur&&cur.w?(snap&&snap.wm!=null?snap.wm:(+cur.min||0)):0;   // minutes that actually had a power reading
+      let dist=cur?(+cur.dist||0):0, min=cur?(+cur.min||0):0, wSum=baseWm*(cur&&+cur.w||0), wMin=baseWm;
+      byDay[d].forEach(r=>{ if(r.km) dist+=r.km/MI2KM; min+=r.min; if(r.w&&r.min){ wSum+=r.w*r.min; wMin+=r.min; } res.added++; });
+      dist=Math.round(dist*100)/100; min=Math.round(min);
+      setMetric(h.id,d,{ dist, min, rpe:cur?(+cur.rpe||0):0, w:wMin?Math.round(wSum/wMin):0 });
+      c.auto[d]={ dist, min, wm:Math.round(wMin), rpe:cur?(+cur.rpe||0):0 };
+    });
+    // the feed only covers 30 days; forget older bookkeeping
+    const cut=addDays(todayStr(),-60);
+    Object.keys(c.rides).forEach(id=>{ if(c.rides[id]<cut) delete c.rides[id]; });
+    Object.keys(c.auto).forEach(d=>{ if(d<cut) delete c.auto[d]; });
+    return res;
+  }
+
+  /* -- sync: once when Habits opens and when you tap Sync; on failure, keep the last data and stay quiet -- */
+  async function coachSync(manual){
+    const code=coachCode(); if(!code||coachBusy) return;
+    const c0=coachPeek();
+    if(coachLocked()){ if(manual){ coachMsg='Paused after too many wrong codes. Try again after '+new Date(+c0.lockUntil).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'.'; render(); } return; }
+    if(!manual&&(c0.state==='badcode'||c0.state==='off')) return;     // stop trying until you fix it and tap Sync
+    coachBusy=true; coachMsg=manual?'Syncing…':''; if(manual) render();
+    const ctrl=('AbortController' in window)?new AbortController():null; const timer=setTimeout(()=>{ if(ctrl) ctrl.abort(); },8000);
+    let res=null, raw=null;
+    try{ res=await coachFetch('/link/v1/summary',{ method:'GET', headers:{ 'Authorization':'Bearer '+code }, signal:ctrl?ctrl.signal:undefined });
+      if(res.status===200){ const t=await res.text(); if(t.length<=300000){ try{ raw=JSON.parse(t); }catch(e){} } } }
+    catch(e){ res=null; }
+    finally{ clearTimeout(timer); coachBusy=false; }
+    if(!data||coachCode()!==code) return;                              // link turned off or code changed meanwhile
+    const c=coachObj();
+    if(!res){ coachMsg=manual?'Couldn’t reach Cycling Coach (is the Mac awake and the coach running?). Showing the last sync.':''; render(); return; }
+    if(res.status===401){ c.state='badcode'; coachMsg=''; persist(); render(); return; }
+    if(res.status===403){ c.state='off'; coachMsg=''; persist(); render(); return; }
+    if(res.status===429){ coachSetLock(); coachMsg=''; persist(); render(); return; }
+    const sum=res.status===200?sanSummary(raw):null;
+    if(!sum){ coachMsg=manual?('Cycling Coach sent something this version can’t read'+(raw&&raw.version!==1&&raw.version!=null?' (feed version '+String(raw.version).slice(0,10)+')':'')+'. Showing the last sync.'):''; render(); return; }
+    c.state=''; c.sum=sum; c.syncedAt=new Date().toISOString();
+    let lr={added:0,kept:0}; if(!sum.demo) lr=logRides(sanRides(raw.rides));
+    coachMsg=manual?('Synced'+(lr.added?(' · '+lr.added+' new ride'+(lr.added===1?'':'s')+' logged'):'')+(lr.kept?(' · '+lr.kept+' left out on days you entered yourself'):'')+'.'):'';
+    persist(); render();
+  }
+  function coachAutoSync(){ if(coachAutoTried||standalone||!coachCode()) return; coachAutoTried=true; setTimeout(()=>coachSync(false),400); }
+
+  /* -- morning feel (1-5): saved in the note; only this number is sent to the coach -- */
+  function feels(){ return (data&&data.feel)||{}; }
+  async function coachSendFeel(v){
+    const code=coachCode(); const c=coachPeek();
+    if(!code){ coachFeelMsg='Saved here.'; return; }
+    if(coachLocked()||c.state==='badcode'||c.state==='off'){ coachFeelMsg='Saved here. Not sent: '+(c.state==='badcode'?'the link code is wrong.':c.state==='off'?'the link is switched off in Cycling Coach.':'paused after too many wrong codes.'); render(); return; }
+    coachFeelMsg='Sending…'; render();
+    const ctrl=('AbortController' in window)?new AbortController():null; const timer=setTimeout(()=>{ if(ctrl) ctrl.abort(); },6000);
+    let res=null;
+    try{ res=await coachFetch('/link/v1/checkin',{ method:'POST', headers:{ 'Authorization':'Bearer '+code, 'Content-Type':'application/json' }, body:JSON.stringify({ feel:v }), signal:ctrl?ctrl.signal:undefined }); }
+    catch(e){ res=null; } finally{ clearTimeout(timer); }
+    if(!data||coachCode()!==code) return;
+    if(res&&res.status===200){ coachFeelMsg='Sent to Cycling Coach ✓'; render(); coachSync(true); return; }   // the coach may change today's workout
+    if(res&&res.status===401){ coachObj().state='badcode'; persist(); }
+    else if(res&&res.status===403){ coachObj().state='off'; persist(); }
+    else if(res&&res.status===429){ coachSetLock(); persist(); }
+    coachFeelMsg='Saved here, but '+(res?(res.status===401?'the link code is wrong.':res.status===403?'the link is switched off in Cycling Coach.':res.status===429?'the coach is pausing after too many wrong codes.':'the coach didn’t accept it (HTTP '+res.status+').'):'Cycling Coach couldn’t be reached.');
+    render();
+  }
   // Newer Chrome wants targetAddressSpace:'loopback' for requests to 127.0.0.1. Older Chrome, such as the Chrome 134 inside
   // Standard Notes desktop 3.203, rejects that value before sending anything, so fall back to no hint. Nothing went out the
   // first time, so this is still a single request.
@@ -2420,7 +2539,7 @@ const App = (function () {
         else verdict='Something answered at 127.0.0.1:8765, but not with the expected reply. Is Cycling Coach the app using that port?'; }
       else if(res.status===401) verdict='Wrong link code. Copy it again from Cycling Coach and save it here.';
       else if(res.status===403) verdict='The link is switched off in Cycling Coach. Turn it on there, then test again.';
-      else if(res.status===429){ coachLockUntil=Date.now()+10*60000; verdict='Too many wrong codes. Cycling Coach is refusing for now; this plugin won’t try again for 10 minutes.'; }
+      else if(res.status===429){ coachSetLock(); if(!standalone) persist(); verdict='Too many wrong codes. Cycling Coach is refusing for now; this plugin won’t try again for 10 minutes.'; }
       else verdict='Unexpected reply from the coach (HTTP '+res.status+').';
     }catch(e){
       const name=(e&&e.name)||'Error', msg=String((e&&e.message)||e||'').slice(0,300);
@@ -2439,36 +2558,115 @@ const App = (function () {
     add('Tested at',at.toISOString());
     return { ok, text:verdict+'\n\n'+lines.join('\n') };
   }
+  // Stored summaries are re-checked on every load by turning them back into feed shape and running the same sanitiser.
+  function sumToFeed(s){ if(!cObj(s)) return null; if(s.demo===true) return { version:1, demo:true };
+    const o=x=>cObj(x)||{};
+    return { version:1, generatedAt:s.gen, today:s.today,
+      todayWorkout:{ title:o(s.tw).title, minutes:o(s.tw).min, changedByCheckin:o(s.tw).changed, originalTitle:o(s.tw).orig, rodeMin:o(s.tw).rode },
+      readiness:{ level:o(s.ready).level, selfRating:o(s.ready).self },
+      upcoming:Array.isArray(s.up)?s.up.map(u=>cObj(u)&&{ date:u.d, title:u.title, minutes:u.min, hard:u.hard }):[],
+      past:Array.isArray(s.past)?s.past.map(p=>cObj(p)&&{ date:p.d, planned:(p.pt!=null||p.pm!=null)?{ title:p.pt, min:p.pm }:null, rodeMin:p.rode, status:p.st }):[],
+      streakDays:s.streak, planFollowedPct:s.pct,
+      ftp:cObj(s.ftp)&&{ current:s.ftp.cur, target:s.ftp.tgt, targetDate:s.ftp.by, onPace:s.ftp.onPace },
+      race:cObj(s.race)&&{ name:s.race.name, daysTo:s.race.days, verdict:s.race.verdict },
+      weeklySummary:cObj(s.week)&&{ weekOf:s.week.of, text:s.week.text } }; }
+  function tidyCoach(co){
+    if(!cObj(co)) return undefined; const o={};
+    if(typeof co.code==='string'&&COACH_CODE_OK.test(co.code)) o.code=co.code;
+    if(co.state==='badcode'||co.state==='off') o.state=co.state;
+    const lu=Number(co.lockUntil); if(Number.isFinite(lu)&&lu>Date.now()&&lu<Date.now()+3600000) o.lockUntil=lu;
+    if(typeof co.syncedAt==='string'&&co.syncedAt.length<=40&&!isNaN(Date.parse(co.syncedAt))) o.syncedAt=co.syncedAt;
+    const sum=sanSummary(sumToFeed(co.sum)); if(sum) o.sum=sum;
+    if(goodId(co.habitId)) o.habitId=co.habitId; if(goodId(co.autoHabit)) o.autoHabit=co.autoHabit;
+    if(cObj(co.rides)){ const r={}; Object.keys(co.rides).slice(0,3000).forEach(id=>{ if(/^[A-Za-z0-9_.:-]{1,64}$/.test(id)&&goodDate(co.rides[id])) r[id]=co.rides[id]; }); if(Object.keys(r).length) o.rides=r; }
+    const au=pickDateMap(co.auto,v=>{ const x=cObj(v); if(!x) return undefined; const dist=cNum(x.dist,0,100000), min=cNum(x.min,0,100000), wm=cNum(x.wm,0,100000), rpe=cNum(x.rpe,0,10); return (dist!=null&&min!=null)?Object.assign({dist,min},wm!=null?{wm}:{},rpe?{rpe}:{}):undefined; }); if(au) o.auto=au;
+    return Object.keys(o).length?o:undefined; }
+
+  /* -- Today card -- */
+  const READY_WORDS={ go:'Train as planned', easy:'Take it easy', rest:'Back off' };
+  function syncedWhen(iso){ const t=new Date(iso); if(isNaN(t)) return ''; const sameDay=toISODate(t)===todayStr();
+    return (sameDay?'today ':'')+t.toLocaleString(undefined, sameDay?{hour:'numeric',minute:'2-digit'}:{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
+  function tx(tag,cls,text){ const e=el(tag,cls); e.textContent=text; return e; }   // feed values always go in as text
+  function coachCard(){
+    const c=coachPeek(); const code=coachCode(); if(!code&&!c.sum) return null;
+    const today=todayStr(), s=c.sum; const card=el('div','tgcard cc-card');
+    const top=el('div','tg-top'); top.appendChild(tx('span',null,'🚴 Cycling Coach'));
+    if(code){ const sb=el('button','ghost ci-link',coachBusy?'Syncing…':'↻ Sync'); sb.type='button'; sb.disabled=coachBusy; sb.title='Get the latest from Cycling Coach'; sb.onclick=(e)=>{ e.stopPropagation(); coachSync(true); }; top.appendChild(sb); }
+    card.appendChild(top);
+    const line=(text,cls)=>card.appendChild(tx('div',cls||'cc-line',text));
+    if(c.state==='badcode') line('Wrong link code. Fix it in Settings (⚙), then tap Sync.','cc-warn');
+    else if(c.state==='off') line('The link is switched off in Cycling Coach. Turn it on there, then tap Sync.','cc-warn');
+    else if(coachLocked()) line('Paused after too many wrong codes, until '+new Date(+c.lockUntil).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'.','cc-warn');
+    if(s&&s.demo){ line('Cycling Coach is showing demo numbers, so nothing from it is shown here.'); }
+    else if(s){
+      const fresh=s.today===today;
+      // today's plan: from today's sync, or from the 7-day plan of an older sync
+      let title=null, min=0;
+      if(fresh){ title=s.tw.title; min=s.tw.min; } else { const u=(s.up||[]).find(x=>x.d===today); if(u){ title=u.title; min=u.min; } }
+      const known=fresh||(s.up||[]).some(x=>x.d===today);
+      const w=el('div','cc-workout');
+      if(!known) w.textContent='No plan for today in the last sync.';
+      else if(!title&&!min) w.textContent='Nothing planned today.';
+      else if(/^rest day$/i.test(title||'')&&!min) w.textContent='Rest day. Resting counts as following the plan.';
+      else w.textContent='Today: '+(title||'Workout')+(min?(' · '+fmtDur(min)):'');
+      card.appendChild(w);
+      if(fresh&&s.tw.changed) line('Changed after your morning check-in'+(s.tw.orig?(' (was '+s.tw.orig+')'):'')+'.');
+      if(fresh){ const parts=[]; if(s.ready.level) parts.push(READY_WORDS[s.ready.level]); parts.push(s.tw.rode?('Ridden today: '+fmtDur(s.tw.rode)+' ✓'):'Not ridden yet'); line(parts.join(' · ')); }
+      else line('Readiness and today’s ride appear after the next sync.');
+    } else if(code&&!c.state){ line('Not synced yet. Habits syncs when it opens, or tap Sync.'); }
+    // morning feel: shown while linked
+    if(code){ const fr=el('div','ci-row'); fr.appendChild(tx('span','ci-l','How do you feel this morning?'));
+      fr.appendChild(moodPicker(feels()[today]||0,v=>{ data.feel=data.feel||{}; if(v) data.feel[today]=v; else delete data.feel[today]; persist(); if(v) coachSendFeel(v); else { coachFeelMsg=''; render(); } }));
+      card.appendChild(fr); if(coachFeelMsg) card.appendChild(tx('div','ci-note',coachFeelMsg)); }
+    const foot=[]; if(c.syncedAt) foot.push('Last synced '+syncedWhen(c.syncedAt)); if(coachMsg) foot.push(coachMsg);
+    if(foot.length) card.appendChild(tx('div','cc-foot',foot.join(' · ')));
+    return card;
+  }
+
+  /* -- Settings section -- */
   function coachSection(){
-    const sec=el('div','field coachsec'); sec.appendChild(el('label',null,'🚴 Cycling Coach link (connection test)'));
-    sec.appendChild(el('div','small','Connects to the Cycling Coach app on this computer at 127.0.0.1:8765, and to nothing else. This version only tests the connection: it sends the link code and nothing from this note.'));
+    const sec=el('div','field coachsec'); sec.appendChild(tx('label',null,'🚴 Cycling Coach link'));
+    sec.appendChild(tx('div','small','Reads your plan and rides from the Cycling Coach app on this computer (127.0.0.1:8765) and talks to nothing else. It sends only the link code and, when you rate how you feel in the morning, that one number. It syncs once when Habits opens and when you tap Sync; if the coach can’t be reached (Mac asleep, or on your phone), the last sync stays on screen.'));
     const out=el('div','coach-out'); out.setAttribute('role','status'); out.setAttribute('aria-live','polite');
     const copyBtn=el('button','ghost','Copy result'); copyBtn.type='button'; copyBtn.style.display='none';
     copyBtn.onclick=()=>copyText(coachLastResult,okd=>{ copyBtn.textContent=okd?'Copied ✓':'Select the text and copy it'; setTimeout(()=>copyBtn.textContent='Copy result',2500); });
     const showResult=(t)=>{ coachLastResult=t; out.textContent=t; out.style.display=t?'':'none'; copyBtn.style.display=t?'':'none'; };
     const body=el('div'); body.style.cssText='display:flex; flex-direction:column; gap:8px; margin-top:6px;';
-    const draw=()=>{ body.innerHTML=''; const code=coachCode();
+    const draw=()=>{ body.innerHTML=''; const code=coachCode(); const c=coachPeek();
       if(!code){
         const row=el('div'); row.style.cssText='display:flex; gap:8px;';
         const inp=el('input'); inp.type='password'; inp.autocomplete='off'; inp.spellcheck=false; inp.placeholder='Link code from Cycling Coach'; inp.setAttribute('aria-label','Link code');
         inp.style.cssText='flex:1; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:6px 8px;';
         const save=el('button','primary','Save code'); save.type='button';
         save.onclick=()=>{ const v=inp.value.trim(); if(!COACH_CODE_OK.test(v)){ showResult('That doesn’t look like a link code (4–256 characters, no spaces).'); inp.focus(); return; }
-          inp.value=''; setCoachCode(v); showResult(''); draw(); };
+          inp.value=''; setCoachCode(v); showResult(''); coachMsg=''; draw(); coachSync(true).then(draw); };
         inp.onkeydown=(e)=>{ if(e.key==='Enter'){ e.preventDefault(); save.click(); } };
         row.appendChild(inp); row.appendChild(save); body.appendChild(row);
-        if(standalone) body.appendChild(el('div','small','Demo mode: the code is kept only until this page closes, not saved anywhere.'));
+        if(standalone) body.appendChild(tx('div','small','Demo mode: the code and synced data are kept only until this page closes.'));
       } else {
-        body.appendChild(el('div','small','Link code saved (hidden) · stored in this note, encrypted by Standard Notes.'));
+        const st=c.state==='badcode'?'Wrong link code: remove it and paste the code again.':c.state==='off'?'Switched off in Cycling Coach.':coachLocked()?'Paused after too many wrong codes.':c.syncedAt?('Linked · last synced '+syncedWhen(c.syncedAt)+'.'):'Linked · not synced yet.';
+        body.appendChild(tx('div','small',st+' The code is stored in this note (encrypted by Standard Notes) and isn’t shown again.'));
         const row=el('div'); row.style.cssText='display:flex; gap:8px; flex-wrap:wrap;';
-        const test=el('button','primary','Test connection'); test.type='button';
-        test.onclick=async()=>{ if(Date.now()<coachLockUntil){ showResult('Waiting: Cycling Coach refused too many wrong codes. Try again after '+new Date(coachLockUntil).toLocaleTimeString()+'.'); return; }
+        const sync=el('button','primary','Sync now'); sync.type='button';
+        sync.onclick=async()=>{ sync.disabled=true; sync.textContent='Syncing…'; showResult(''); await coachSync(true); showResult(coachMsg); draw(); };
+        const test=el('button','ghost','Test connection'); test.type='button';
+        test.onclick=async()=>{ if(coachLocked()){ showResult('Waiting: Cycling Coach refused too many wrong codes. Try again after '+new Date(+coachPeek().lockUntil).toLocaleTimeString()+'.'); return; }
           test.disabled=true; test.textContent='Testing…'; showResult('');
-          try{ const r=await coachPing(coachCode()); showResult(r.text); } finally { test.disabled=false; test.textContent='Test connection'; } };
-        const rm=el('button','ghost','Remove code'); rm.type='button';
-        rm.onclick=()=>uiConfirm('Remove the saved link code?', ()=>{ setCoachCode(''); showResult(''); draw(); }, 'Remove');
-        row.appendChild(test); row.appendChild(rm); row.appendChild(copyBtn); body.appendChild(row);
+          try{ const r=await coachPing(coachCode()); showResult(r.text); } finally { draw(); } };
+        const off=el('button','ghost','Turn off link'); off.type='button';
+        off.onclick=()=>uiConfirm('Turn off the Cycling Coach link? This removes the link code and the synced plan from this note. Rides already logged stay in your workout log.', ()=>{ setCoachCode(''); coachMsg=''; coachFeelMsg=''; showResult(''); draw(); render(); }, 'Turn off');
+        row.appendChild(sync); row.appendChild(test); row.appendChild(off); row.appendChild(copyBtn); body.appendChild(row);
       }
+      // which habit gets rides (stats only; it isn't ticked)
+      const hf=el('div'); hf.style.cssText='display:flex; align-items:center; gap:8px; flex-wrap:wrap;';
+      hf.appendChild(tx('span','small','Log rides on:'));
+      const sel=el('select'); sel.style.width='auto'; const none=el('option'); none.value=''; none.textContent='— don’t log rides —'; sel.appendChild(none);
+      data.habits.filter(h=>!h.archived).forEach(h=>{ const o=el('option'); o.value=h.id; o.textContent=(h.icon?h.icon+' ':'')+h.name; sel.appendChild(o); });
+      sel.value=coachPeek().habitId||'';
+      sel.onchange=()=>{ const c2=coachObj(); if(sel.value){ c2.habitId=sel.value; const h=data.habits.find(x=>x.id===sel.value); if(h) h.workout=true; } else delete c2.habitId;
+        persist(); render(); if(sel.value&&coachCode()){ coachSync(true).then(()=>{ showResult(coachMsg); draw(); }); } };
+      hf.appendChild(sel); body.appendChild(hf);
+      body.appendChild(tx('div','small','Each cycling ride from the coach adds its distance, time and average power to that habit’s workout log, once. It doesn’t tick the habit, and days you entered or edited yourself are never changed.'));
     };
     draw(); sec.appendChild(body); out.style.display='none'; sec.appendChild(out); return sec;
   }
