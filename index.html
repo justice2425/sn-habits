@@ -15,7 +15,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OtarkfwLIfcr2V3+9oi+lDw3oNdDX5LofDLKZmS2NUY='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3y0lWgUKmTfPW0wTCVC80PH+d0zTpdIEKTqiDGLN5Uo='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Habits</title>
@@ -2448,7 +2448,7 @@ const App = (function () {
   function sanSummary(raw){
     if(!cObj(raw)||raw.version!==1) return null;
     if(raw.demo===true) return { v:1, demo:true };
-    const tw=cObj(raw.todayWorkout)||{}, rd=cObj(raw.readiness)||{}, ftp=cObj(raw.ftp), race=cObj(raw.race), wk=cObj(raw.weeklySummary);
+    const tw=cObj(raw.todayWorkout)||{}, rd=cObj(raw.readiness)||{}, ftp=cObj(raw.ftp), race=cObj(raw.race), wk=cObj(raw.weeklySummary), lr=cObj(raw.lastRide);
     return { v:1, demo:false, gen:cStr(raw.generatedAt,40), today:goodDate(raw.today)?raw.today:null,
       tw:{ title:cStr(tw.title,80), min:cNum(tw.minutes,0,1440)||0, changed:tw.changedByCheckin===true, orig:cStr(tw.originalTitle,80), rode:cNum(tw.rodeMin,0,1440)||0 },
       ready:{ level:cEnum(rd.level,['go','easy','rest']), self:cNum(rd.selfRating,1,5) },
@@ -2458,7 +2458,10 @@ const App = (function () {
       streak:cNum(raw.streakDays,0,100000), pct:cNum(raw.planFollowedPct,0,100),
       ftp:ftp?{ cur:cNum(ftp.current,0,3000), tgt:cNum(ftp.target,0,3000), by:goodDate(ftp.targetDate)?ftp.targetDate:null, onPace:typeof ftp.onPace==='boolean'?ftp.onPace:null }:null,
       race:race?{ name:cStr(race.name,80), days:cNum(race.daysTo,-100000,100000), verdict:cEnum(race.verdict,['early','on','slipping','behind']) }:null,
-      week:wk&&(cStr(wk.text,4000)||'').trim()?{ of:goodDate(wk.weekOf)?wk.weekOf:null, text:cStr(wk.text,4000) }:null };
+      week:wk&&(cStr(wk.text,4000)||'').trim()?{ of:goodDate(wk.weekOf)?wk.weekOf:null, text:cStr(wk.text,4000) }:null,
+      last:(lr&&goodDate(lr.date)&&lr.date<=todayStr())?(()=>{ const pl=cObj(lr.planned);
+        return { d:lr.date, name:cStr(lr.name,80), min:cNum(lr.minutes,0,1440)||0, pt:pl?cStr(pl.title,80):null, pm:pl?cNum(pl.min,0,1440):null,
+          w:cNum(lr.avgWatts,0,3000), pit:cNum(lr.pctInTarget,0,100), eff:cNum(lr.effortRating,1,10) }; })():null };
   }
   const RESERVED_IDS=['__proto__','constructor','prototype','toString','valueOf','hasOwnProperty','isPrototypeOf','propertyIsEnumerable','toLocaleString','__defineGetter__','__defineSetter__','__lookupGetter__','__lookupSetter__'];
   const rideIdOk=id=>typeof id==='string'&&/^[A-Za-z0-9_.:-]{1,64}$/.test(id)&&!RESERVED_IDS.includes(id);
@@ -2566,6 +2569,7 @@ const App = (function () {
       const parts=[]; if(s.ftp.by) parts.push('target by '+longDate(s.ftp.by)); if(s.ftp.onPace!=null) parts.push(s.ftp.onPace?'on pace':'behind pace'); if(parts.length) card.appendChild(tx('div','small',parts.join(' · '))); }
     if(s.race&&(s.race.name||s.race.days!=null)){ const d=s.race.days;
       card.appendChild(tx('div','cc-line',(s.race.name||'Race')+': '+(d==null?'':(d>1?d+' days to go':d===1?'tomorrow':d===0?'today':Math.abs(d)+' days ago'))+(s.race.verdict?(' · '+VERDICT_WORDS[s.race.verdict]):''))); }
+    if(lastRideRecent(s.last)) card.appendChild(tx('div','cc-line','Last ride: '+lastRideText(s.last,false)));
     if(s.week&&s.week.text){ card.appendChild(tx('div','tr-sec',s.week.of?('Week of '+fmtRange(s.week.of)):'This week’s summary')); const p=tx('div','cc-week',s.week.text); card.appendChild(p); }
     const c=coachPeek(); if(c.syncedAt) card.appendChild(tx('div','cc-foot','Last synced '+syncedWhen(c.syncedAt)));
     return card; }
@@ -2701,7 +2705,8 @@ const App = (function () {
       streakDays:s.streak, planFollowedPct:s.pct,
       ftp:cObj(s.ftp)&&{ current:s.ftp.cur, target:s.ftp.tgt, targetDate:s.ftp.by, onPace:s.ftp.onPace },
       race:cObj(s.race)&&{ name:s.race.name, daysTo:s.race.days, verdict:s.race.verdict },
-      weeklySummary:cObj(s.week)&&{ weekOf:s.week.of, text:s.week.text } }; }
+      weeklySummary:cObj(s.week)&&{ weekOf:s.week.of, text:s.week.text },
+      lastRide:cObj(s.last)&&{ date:s.last.d, name:s.last.name, minutes:s.last.min, planned:(s.last.pt!=null||s.last.pm!=null)?{ title:s.last.pt, min:s.last.pm }:null, avgWatts:s.last.w, pctInTarget:s.last.pit, effortRating:s.last.eff } }; }
   function tidyCoach(co){
     if(!cObj(co)) return undefined; const o={};
     if(typeof co.code==='string'&&COACH_CODE_OK.test(co.code)) o.code=co.code;
@@ -2724,6 +2729,13 @@ const App = (function () {
 
   /* -- Today card -- */
   const READY_WORDS={ go:'Train as planned', easy:'Take it easy', rest:'Back off' };
+  // "Sat, Dec 6 · Indoor Cycling · 1h 2m (planned Endurance 1h) · 92% in target · 114 W avg · effort 6/10"; only fields the coach sent
+  function lastRideText(l,short){ if(!l) return ''; const day=l.d===todayStr()?'Today':l.d===addDays(todayStr(),-1)?'Yesterday':shortDay(l.d);
+    const p=[(l.name||'Ride')+(l.min&&!short?(' · '+fmtDur(l.min)):'')];
+    if(!short&&(l.pt||l.pm)) p[0]+=' (planned '+(l.pt||'workout')+(l.pm?(' '+fmtDur(l.pm)):'')+')';
+    if(l.pit!=null) p.push(Math.round(l.pit)+'% in target'); if(!short&&l.w!=null) p.push(Math.round(l.w)+' W avg'); if(l.eff!=null) p.push('effort '+Math.round(l.eff)+'/10');
+    return day+' · '+p.join(' · '); }
+  const lastRideRecent=l=>!!l&&l.d>=addDays(todayStr(),-7);
   function syncedWhen(iso){ const t=new Date(iso); if(isNaN(t)) return ''; const sameDay=toISODate(t)===todayStr();
     return (sameDay?'today ':'')+t.toLocaleString(undefined, sameDay?{hour:'numeric',minute:'2-digit'}:{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
   function tx(tag,cls,text){ const e=el(tag,cls); e.textContent=text; return e; }   // feed values always go in as text
@@ -2753,6 +2765,7 @@ const App = (function () {
       if(fresh&&s.tw.changed) line('Changed after your morning check-in'+(s.tw.orig?(' (was '+s.tw.orig+')'):'')+'.');
       if(fresh){ const parts=[]; if(s.ready.level) parts.push(READY_WORDS[s.ready.level]); parts.push(s.tw.rode?('Ridden today: '+fmtDur(s.tw.rode)+' ✓'):'Not ridden yet'); line(parts.join(' · ')); }
       else line('Readiness and today’s ride appear after the next sync.');
+      if(lastRideRecent(s.last)) line('Last ride: '+lastRideText(s.last,true));
     } else if(code&&!c.state){ line('Not synced yet. Habits syncs when it opens, or tap Sync.'); }
     // morning feel: if Cycling Coach already has today's rating (given there or here), show it; otherwise ask
     if(code){ const coachV=(s&&!s.demo&&s.today===today&&s.ready&&s.ready.self)?Math.round(s.ready.self):0;
