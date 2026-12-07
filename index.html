@@ -5,7 +5,7 @@
 <!-- Security hardening (Content-Security-Policy):
      - script-src allows ONLY the one inline script element below, by its SHA-256 hash. Injected markup
        (e.g. an onerror= attribute) can never run, and an edited script won't run until its
-       hash is updated: run tools/update-csp-hash.py (see README → Security).
+       hash is updated: the Release check on GitHub (Actions tab) prints the hash to use.
      - style-src / font-src / img-src allow only this page's own inline styles, data:/blob: URLs,
        and the hosts Standard Notes serves its themes from: its web app, and the desktop app's
        local server. Keep in sync with THEME_HOSTS in the script. Nothing else can be loaded,
@@ -15,7 +15,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dOxdpZnip4o31XtwmwWfK15x6fW10U7liR9T8/g0szs='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Uz9EwK66Uqcc8iDDph2mx1zq2Mdv0DEb7c/ckrZre4I='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Habits</title>
@@ -602,7 +602,7 @@
 </head>
 <body>
 <!-- Shown only if the script is blocked (e.g. the CSP script hash wasn't updated after an edit). -->
-<div id="bootFail" style="padding:16px; font:14px/1.4 system-ui, sans-serif;">Habits couldn't start. If you just edited this file, update the script hash in the Content-Security-Policy (see README → Security).</div>
+<div id="bootFail" style="padding:16px; font:14px/1.4 system-ui, sans-serif;">Habits couldn't start. If you just edited this file, update the script hash in the Content-Security-Policy: the Release check on GitHub (Actions tab) prints the right value.</div>
 <div id="app">
   <div class="toolbar">
     <div class="seg" id="viewSeg">
@@ -907,6 +907,7 @@ const SNBridge = (function () {
     save,
     flushNow: flush,
     isStandalone() { return standalone; },
+    hostOrigin() { return parentOrigin; },
     env() { return environment; },
   };
 })();
@@ -2688,6 +2689,7 @@ const App = (function () {
     // Where the plugin is running decides which browser rules apply. None of this is secret; the code is never included.
     if(coachHint) add('Address-space hint',coachHint);
     add('Plugin page origin',location.origin||location.protocol);
+    { const ho=SNBridge.hostOrigin(); add('Host app origin',ho==null?'none':(String(ho).slice(0,100)||'(empty)')+(/^https?:\/\/[^/]+$/i.test(String(ho))?'':' (replies to it are not origin-restricted)')); }
     add('Secure context',window.isSecureContext?'yes':'no');
     add('Standard Notes environment',(SNBridge.isStandalone()?'none (opened directly)':(SNBridge.env()||'unknown')));
     add('Browser',(navigator.userAgent||'').slice(0,300));
