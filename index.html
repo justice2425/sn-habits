@@ -16,7 +16,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vxUaj0XCvaVza9FEa0lWlE/mzf+nR7re151TEvt996E='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob:; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BQpSdL1dt4FsvCidtmxk/P1h+kkl4I/oF/PQOn+tmF4='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob:; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Habits</title>
@@ -2742,7 +2742,10 @@ const App = (function () {
     if(violation) add('Blocked by Content-Security-Policy',(violation.effectiveDirective||violation.violatedDirective||'?')+' → '+(violation.blockedURI||'?'));
     // Where the plugin is running decides which browser rules apply. None of this is secret; the code is never included.
     if(coachHint) add('Address-space hint',coachHint);
-    add('Plugin page origin',location.origin||location.protocol);
+    // location.origin is where the page was loaded from; self.origin is what the browser sends as Origin. Standard Notes desktop
+    // runs plugins in a sandboxed frame, so there it is "null" (opaque) and the coach must allow that.
+    add('Plugin origin (sent with requests)',String(self.origin));
+    add('Plugin page address',location.origin||location.protocol);
     { const ho=SNBridge.hostOrigin(); add('Host app origin',ho==null?'none':(String(ho).slice(0,100)||'(empty)')+(/^https?:\/\/[^/]+$/i.test(String(ho))?'':' (replies to it are not origin-restricted)')); }
     { const ti=SNBridge.themeInfo(); add('Theme stylesheets from',ti.used.length?ti.used.join(', '):'none yet');
       if(ti.refused.length) add('Theme stylesheets refused',ti.refused.join(', '));
