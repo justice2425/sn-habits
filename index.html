@@ -15,7 +15,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NaCbsnTN48UBteQAFtrw1LqcMzOJcYrC4ZDEA8gBomA='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bX4ZdaqhBgt5qZXoi6mBEf2yL7LPhzxkAKk9cZT+kuQ='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Habits</title>
@@ -2395,6 +2395,16 @@ const App = (function () {
     persist(); }
   // Backups and the undo copy never need the secret; the backup file is not encrypted.
   function dataWithoutSecrets(){ const c=JSON.parse(JSON.stringify(data)); if(c.coach){ delete c.coach.code; if(!Object.keys(c.coach).length) delete c.coach; } return c; }
+  // Newer Chrome wants targetAddressSpace:'loopback' for requests to 127.0.0.1. Older Chrome, such as the Chrome 134 inside
+  // Standard Notes desktop 3.203, rejects that value before sending anything, so fall back to no hint. Nothing went out the
+  // first time, so this is still a single request.
+  let coachHint='';
+  async function coachFetch(path,init){
+    const base=Object.assign({ mode:'cors', credentials:'omit', cache:'no-store', redirect:'error', referrerPolicy:'no-referrer' },init);
+    try{ const r=await fetch(COACH_BASE+path,Object.assign({ targetAddressSpace:'loopback' },base)); coachHint='loopback'; return r; }
+    catch(e){ if(e&&e.name==='TypeError'&&/targetAddressSpace|IPAddressSpace/i.test(String(e.message))){ coachHint='not supported by this browser, sent without it'; return await fetch(COACH_BASE+path,base); }
+      coachHint='loopback'; throw e; }
+  }
   async function coachPing(code){
     const at=new Date(); const lines=[]; const add=(k,v)=>lines.push(k+': '+v);
     let violation=null; const onViol=(e)=>{ violation=e; };
@@ -2402,9 +2412,7 @@ const App = (function () {
     const ctrl=('AbortController' in window)?new AbortController():null; const timer=setTimeout(()=>{ if(ctrl) ctrl.abort(); },6000);
     let verdict='', ok=false;
     try{
-      const res=await fetch(COACH_BASE+'/link/v1/ping',{ method:'GET', headers:{ 'Authorization':'Bearer '+code },
-        mode:'cors', credentials:'omit', cache:'no-store', redirect:'error', referrerPolicy:'no-referrer',
-        targetAddressSpace:'loopback', signal:ctrl?ctrl.signal:undefined });
+      const res=await coachFetch('/link/v1/ping',{ method:'GET', headers:{ 'Authorization':'Bearer '+code }, signal:ctrl?ctrl.signal:undefined });
       add('HTTP status',res.status);
       if(res.status===200){ let body=null; const t=await res.text(); if(t.length<=10000){ try{ body=JSON.parse(t); }catch(e){} }
         if(body&&body.ok===true&&body.version===1){ ok=true; verdict='✓ Connected. Cycling Coach answered and accepted the link code (feed version 1).'; }
@@ -2423,6 +2431,7 @@ const App = (function () {
     if(violation&&!ok) verdict='Blocked by a Content-Security-Policy. This plugin’s own policy allows 127.0.0.1:8765, so the block most likely comes from the app hosting the plugin (Standard Notes).';
     if(violation) add('Blocked by Content-Security-Policy',(violation.effectiveDirective||violation.violatedDirective||'?')+' → '+(violation.blockedURI||'?'));
     // Where the plugin is running decides which browser rules apply. None of this is secret; the code is never included.
+    if(coachHint) add('Address-space hint',coachHint);
     add('Plugin page origin',location.origin||location.protocol);
     add('Secure context',window.isSecureContext?'yes':'no');
     add('Standard Notes environment',(SNBridge.isStandalone()?'none (opened directly)':(SNBridge.env()||'unknown')));
