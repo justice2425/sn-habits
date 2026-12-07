@@ -6,16 +6,17 @@
      - script-src allows ONLY the one inline script element below, by its SHA-256 hash. Injected markup
        (e.g. an onerror= attribute) can never run, and an edited script won't run until its
        hash is updated: the Release check on GitHub (Actions tab) prints the hash to use.
-     - style-src / font-src / img-src allow only this page's own inline styles, data:/blob: URLs,
-       and the hosts Standard Notes serves its themes from: its web app, and the desktop app's
-       local server. Keep in sync with THEME_HOSTS in the script. Nothing else can be loaded,
-       so nothing can be sent out through image/font/style requests.
+     - img-src allows only data: and blob: (the plugin loads no images from anywhere), so even an
+       HTML-injection bug couldn't leak text through an image request to a local port.
+     - style-src / font-src allow this page's own inline styles, data: URLs, and the hosts Standard
+       Notes serves its themes from: its web app, and the desktop app's local server. Keep in sync
+       with THEME_HOSTS in the script. Test connection lists which theme hosts are actually used.
      - connect-src allows exactly one address, http://127.0.0.1:8765: the Cycling Coach app on this
        computer (see COACH_BASE). Nothing else can be fetched. frame/worker/media/object are 'none'. The
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Uz9EwK66Uqcc8iDDph2mx1zq2Mdv0DEb7c/ckrZre4I='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vxUaj0XCvaVza9FEa0lWlE/mzf+nR7re151TEvt996E='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob:; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Habits</title>
@@ -699,6 +700,14 @@
    PART 1 — Standard Notes component bridge (vanilla port of the documented
    component-relay protocol). No build step, no dependencies.
    =========================================================================== */
+// Records what the Content-Security-Policy blocked for styles, fonts and images since the page opened (shown by Test connection).
+const CSP_BLOCKS = [];
+document.addEventListener('securitypolicyviolation', e => {
+  const d = String(e.effectiveDirective || e.violatedDirective || '');
+  if (!/^(img|style|font)-src/.test(d) || CSP_BLOCKS.length >= 20) return;
+  let o = String(e.blockedURI || ''); try { if (/^https?:/i.test(o)) o = new URL(o).origin; } catch (x) {}
+  const k = d + ' → ' + (o || '(inline)'); if (!CSP_BLOCKS.includes(k)) CSP_BLOCKS.push(k);
+});
 const SNBridge = (function () {
   const Action = {
     StreamContextItem: 'stream-context-item',
@@ -846,7 +855,11 @@ const SNBridge = (function () {
     if (p.protocol === 'http:' && (p.hostname === 'localhost' || p.hostname === '127.0.0.1')) return true;
     return false;
   }
+  // For diagnostics only: which addresses theme stylesheets come from (scheme and host, never paths).
+  const themeSeen = { used: new Set(), refused: new Set() };
+  const themeOriginLabel = u => { if (/^data:/i.test(u)) return 'data:'; try { const p = new URL(u); return p.protocol === 'blob:' ? 'blob:' : p.origin; } catch (e) { return '(unparseable)'; } };
   function activateThemes(urls) {
+    urls.forEach(u => { if (typeof u === 'string') (isAllowedThemeUrl(u) ? themeSeen.used : themeSeen.refused).add(themeOriginLabel(u)); });
     urls = urls.filter(isAllowedThemeUrl).slice(0, 10);
     if (activeThemes.slice().sort().toString() === urls.slice().sort().toString()) return;
     // remove old
@@ -908,6 +921,7 @@ const SNBridge = (function () {
     flushNow: flush,
     isStandalone() { return standalone; },
     hostOrigin() { return parentOrigin; },
+    themeInfo() { return { used: Array.from(themeSeen.used), refused: Array.from(themeSeen.refused) }; },
     env() { return environment; },
   };
 })();
@@ -2411,7 +2425,7 @@ const App = (function () {
   function restoreFromText(text){ let p=null; try{ p=JSON.parse(text); }catch(e){ uiInfo('That file isn’t valid JSON.'); return; }
     if(!p||!Array.isArray(p.habits)){ uiInfo('That doesn’t look like a Habits backup.'); return; }
     uiConfirm('Replace ALL current habits and history with this backup? This can’t be undone.', ()=>{ const keepCode=standalone?'':coachCode(); data=migrate(p); if(keepCode) data.coach={code:keepCode}; ensureGamSeed(); persist(); render(); uiInfo('Backup restored.'); }); }
-  /* ---- Cycling Coach link (release A: sync, Today card, ride log, morning feel) ----
+  /* ---- Cycling Coach link (sync, Today card, ride log, morning feel; signed requests, link v2) ----
      Talks to exactly one place, the Cycling Coach app on this computer (COACH_BASE), and only when you tap
      "Test connection". The link code is kept in the note's data (which Standard Notes encrypts); it is
      never logged, never put in a URL, never shown again after saving, and left out of backups.
@@ -2434,7 +2448,7 @@ const App = (function () {
   function setCoachCode(code){
     if(standalone){ coachMemCode=code||''; coachMem.state=''; coachMem.lockUntil=0; if(!code) coachMem={}; return; }
     const c=coachObj();
-    if(code){ c.code=code; c.state=''; c.lockUntil=0; }
+    if(code){ c.code=code; delete c.state; delete c.lockUntil; }
     else { ['code','sum','syncedAt','state','lockUntil'].forEach(k=>delete c[k]); }   // keeps habit choice and ride ids, so relinking never duplicates rides
     if(!Object.keys(c).length) delete data.coach;
     persist(); if(!code) scrubUndoCode(); }
@@ -2601,23 +2615,26 @@ const App = (function () {
     const code=coachCode(); if(!code||coachBusy) return;
     const c0=coachPeek();
     if(coachLocked()){ if(manual){ coachMsg='Paused after too many wrong codes. Try again after '+new Date(+c0.lockUntil).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'.'; render(); } return; }
-    if(!manual&&(c0.state==='badcode'||c0.state==='off')) return;     // stop trying until you fix it and tap Sync
+    if(!manual&&(c0.state==='badcode'||c0.state==='off'||c0.state==='unverified')) return;     // stop trying until you fix it and tap Sync
+    if(!linkCryptoOk()){ if(manual){ coachMsg='This browser can’t sign requests, so Habits won’t contact the coach from here.'; render(); } return; }
     coachBusy=true; coachMsg=manual?'Syncing…':''; if(manual) render();
     const ctrl=('AbortController' in window)?new AbortController():null; const timer=setTimeout(()=>{ if(ctrl) ctrl.abort(); },8000);
-    let res=null, raw=null;
-    try{ res=await coachFetch('/link/v1/summary',{ method:'GET', headers:{ 'Authorization':'Bearer '+code }, signal:ctrl?ctrl.signal:undefined });
-      if(res.status===200){ const t=await readLimited(res,300000); if(t!=null){ try{ raw=JSON.parse(t); }catch(e){} } } }
+    let res=null, raw=null, verified=false, sig='missing';
+    try{ const r=await coachCall('/link/v1/summary','GET',null,code,300000,ctrl?ctrl.signal:undefined); res=r.res; verified=r.verified; sig=r.sig;
+      if(verified&&res.status===200&&r.text!=null){ try{ raw=JSON.parse(r.text); }catch(e){} } }
     catch(e){ res=null; }
     finally{ clearTimeout(timer); coachBusy=false; }
     if(!data||coachCode()!==code) return;                              // link turned off or code changed meanwhile
     const c=coachObj();
     if(!res){ coachMsg=manual?'Couldn’t reach Cycling Coach (is the Mac awake and the coach running?). Showing the last sync.':''; render(); return; }
-    if(res.status===401){ c.state='badcode'; coachMsg=''; persist(); render(); return; }
+    if(sig==='missing'){ coachMsg=manual?'No verifiable answer from Cycling Coach. It may not be running, its link may be switched off, it may not be updated for signed requests yet, or another program is using its port. Showing the last sync.':''; render(); return; }   // same as unreachable: change nothing
+    if(!verified){ c.state='unverified'; coachMsg=''; persist(); render(); return; }   // signed with another code: stop automatic tries
+    if(res.status===401){ coachMsg=manual?'Cycling Coach rejected the request’s time or one-time check. Is the Mac’s clock right?':''; render(); return; }
     if(res.status===403){ c.state='off'; coachMsg=''; persist(); render(); return; }
     if(res.status===429){ coachSetLock(); coachMsg=''; persist(); render(); return; }
     const sum=res.status===200?sanSummary(raw):null;
     if(!sum){ coachMsg=manual?('Cycling Coach sent something this version can’t read'+(raw&&raw.version!==1&&raw.version!=null?' (feed version '+String(raw.version).slice(0,10)+')':'')+'. Showing the last sync.'):''; render(); return; }
-    c.state=''; c.sum=sum; c.syncedAt=new Date().toISOString();
+    delete c.state; c.sum=sum; c.syncedAt=new Date().toISOString();
     if(!sum.demo&&sum.today&&sum.ready&&sum.ready.self){ data.feel=data.feel||{}; data.feel[sum.today]=Math.round(sum.ready.self); }   // rated in Cycling Coach: keep it here too
     let lr={added:0,kept:0}; if(!sum.demo){ lr=logRides(sanRides(raw.rides)); applyPlan(sum); storeRecovery(raw.past); }
     coachMsg=manual?('Synced'+(lr.added?(' · '+lr.added+' new ride'+(lr.added===1?'':'s')+' logged'):'')+(lr.kept?(' · '+lr.kept+' ride'+(lr.kept===1?'':'s')+' left out on '+lr.heldDays.map(shortDay).join(', ')+', which you filled in yourself. Review them in Settings'):'')+'.'):'';
@@ -2630,18 +2647,20 @@ const App = (function () {
   async function coachSendFeel(v){
     const code=coachCode(); const c=coachPeek();
     if(!code){ coachFeelMsg='Saved here.'; return; }
-    if(coachLocked()||c.state==='badcode'||c.state==='off'){ coachFeelMsg='Saved here. Not sent: '+(c.state==='badcode'?'the link code is wrong.':c.state==='off'?'the link is switched off in Cycling Coach.':'paused after too many wrong codes.'); render(); return; }
+    if(coachLocked()||c.state==='badcode'||c.state==='off'||c.state==='unverified'||!linkCryptoOk()){ coachFeelMsg='Saved here. Not sent: '+(c.state==='badcode'||c.state==='unverified'?'the link code doesn’t match Cycling Coach’s (check it in Settings).':c.state==='off'?'the link is switched off in Cycling Coach.':!linkCryptoOk()?'this browser can’t sign requests.':'paused after too many wrong codes.'); render(); return; }
     coachFeelMsg='Sending…'; render();
     const ctrl=('AbortController' in window)?new AbortController():null; const timer=setTimeout(()=>{ if(ctrl) ctrl.abort(); },6000);
-    let res=null;
-    try{ res=await coachFetch('/link/v1/checkin',{ method:'POST', headers:{ 'Authorization':'Bearer '+code, 'Content-Type':'application/json' }, body:JSON.stringify({ feel:v }), signal:ctrl?ctrl.signal:undefined }); }
+    let res=null, verified=false, sig='missing';
+    try{ const r=await coachCall('/link/v1/checkin','POST',JSON.stringify({ feel:v }),code,10000,ctrl?ctrl.signal:undefined); res=r.res; verified=r.verified; sig=r.sig; }
     catch(e){ res=null; } finally{ clearTimeout(timer); }
     if(!data||coachCode()!==code) return;
+    if(res&&sig==='missing'){ coachFeelMsg='Saved here, but there was no verifiable answer from Cycling Coach (not running, link switched off, or not updated yet).'; render(); return; }
+    if(res&&!verified){ coachObj().state='unverified'; persist(); coachFeelMsg='Saved here, but Cycling Coach’s reply was signed with a different link code (check it in Settings).'; render(); return; }
     if(res&&res.status===200){ coachFeelMsg='Sent to Cycling Coach ✓'; render(); coachSync(true); return; }   // the coach may change today's workout
-    if(res&&res.status===401){ coachObj().state='badcode'; persist(); }
+    if(res&&res.status===401){ coachFeelMsg='Saved here, but Cycling Coach rejected the request’s time check. Is the Mac’s clock right?'; render(); return; }
     else if(res&&res.status===403){ coachObj().state='off'; persist(); }
     else if(res&&res.status===429){ coachSetLock(); persist(); }
-    coachFeelMsg='Saved here, but '+(res?(res.status===401?'the link code is wrong.':res.status===403?'the link is switched off in Cycling Coach.':res.status===429?'the coach is pausing after too many wrong codes.':'the coach didn’t accept it (HTTP '+res.status+').'):'Cycling Coach couldn’t be reached.');
+    coachFeelMsg='Saved here, but '+(res?(res.status===403?'the link is switched off in Cycling Coach.':res.status===429?'the coach is pausing after too many wrong codes.':'the coach didn’t accept it (HTTP '+res.status+').'):'Cycling Coach couldn’t be reached.');
     render();
   }
   // Newer Chrome wants targetAddressSpace:'loopback' for requests to 127.0.0.1. Older Chrome, such as the Chrome 134 inside
@@ -2655,12 +2674,43 @@ const App = (function () {
       coachHint='loopback'; throw e; }
   }
   // Reads a reply but stops once it passes max bytes, so nothing answering on the coach's port can flood the plugin.
-  async function readLimited(res,max){
+  async function readLimitedBytes(res,max){
     const len=Number(res.headers&&res.headers.get('Content-Length')); if(Number.isFinite(len)&&len>max) return null;
-    if(!res.body||!res.body.getReader||typeof TextDecoder==='undefined'){ const t=await res.text(); return t.length<=max?t:null; }
-    const rd=res.body.getReader(), dec=new TextDecoder(); let out='', n=0;
-    while(true){ const {done,value}=await rd.read(); if(done) break; n+=value.byteLength; if(n>max){ try{ await rd.cancel(); }catch(e){} return null; } out+=dec.decode(value,{stream:true}); }
-    return out+dec.decode(); }
+    if(!res.body||!res.body.getReader){ const b=new Uint8Array(await res.arrayBuffer()); return b.length<=max?b:null; }
+    const rd=res.body.getReader(), parts=[]; let n=0;
+    while(true){ const {done,value}=await rd.read(); if(done) break; n+=value.byteLength; if(n>max){ try{ await rd.cancel(); }catch(e){} return null; } parts.push(value); }
+    const out=new Uint8Array(n); let o=0; parts.forEach(p=>{ out.set(p,o); o+=p.length; }); return out; }
+
+  /* -- signed requests (link v2): the link code itself never leaves this note --
+     Each request carries  Authorization: CoachLink v=2,ts=<ms>,nonce=<random>,sig=<HMAC-SHA256>  over the method, path, time,
+     nonce and the body's SHA-256, keyed by HMAC-SHA256(link code, "cycling-coach-link/v2"). Each reply must carry X-Link-Sig,
+     the coach's HMAC of the same nonce, the status and the reply body; a reply without a valid one is ignored, so another program
+     on the coach's port can neither learn the code nor feed Habits fake data. There is deliberately no fallback to sending the code. */
+  const LINK_LABEL='cycling-coach-link/v2';
+  function linkCryptoOk(){ return !!(window.isSecureContext&&window.crypto&&crypto.subtle&&crypto.getRandomValues&&window.TextEncoder&&window.TextDecoder); }
+  function b64u(buf){ const a=new Uint8Array(buf); let s=''; for(let i=0;i<a.length;i++) s+=String.fromCharCode(a[i]); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+  function b64uDec(s){ s=String(s||''); if(!/^[A-Za-z0-9_-]{16,128}$/.test(s)) return null; const p=s.replace(/-/g,'+').replace(/_/g,'/');
+    let t; try{ t=atob(p+'='.repeat((4-p.length%4)%4)); }catch(e){ return null; } const a=new Uint8Array(t.length); for(let i=0;i<t.length;i++) a[i]=t.charCodeAt(i); return a; }
+  let linkKeyFor=null, linkKey=null;
+  async function coachKeyFor(code){ if(linkKey&&linkKeyFor===code) return linkKey; const te=new TextEncoder();
+    const raw=await crypto.subtle.importKey('raw',te.encode(code),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+    const kb=await crypto.subtle.sign('HMAC',raw,te.encode(LINK_LABEL));
+    linkKey=await crypto.subtle.importKey('raw',kb,{name:'HMAC',hash:'SHA-256'},false,['sign','verify']); linkKeyFor=code; return linkKey; }
+  const sha256b64u=async bytes=>b64u(await crypto.subtle.digest('SHA-256',bytes));
+  // One signed request. Returns { res, text, verified }; text is null if the reply was too large.
+  async function coachCall(path,method,bodyStr,code,max,signal){
+    const te=new TextEncoder(), key=await coachKeyFor(code), body=te.encode(bodyStr==null?'':bodyStr);
+    const ts=String(Date.now()), nonce=b64u(crypto.getRandomValues(new Uint8Array(18)));
+    const sig=b64u(await crypto.subtle.sign('HMAC',key,te.encode([LINK_LABEL,method,path,ts,nonce,await sha256b64u(body)].join('\n'))));
+    const headers={ 'Authorization':'CoachLink v=2,ts='+ts+',nonce='+nonce+',sig='+sig }; if(bodyStr!=null) headers['Content-Type']='application/json';
+    const res=await coachFetch(path,{ method, headers, body:bodyStr==null?undefined:bodyStr, signal });
+    const bytes=await readLimitedBytes(res,max); let rsig='missing';
+    const rs=b64uDec(res.headers&&res.headers.get('X-Link-Sig'));
+    if(rs&&bytes){ rsig=(await crypto.subtle.verify('HMAC',key,rs,te.encode([LINK_LABEL+'/response',nonce,String(res.status),await sha256b64u(bytes)].join('\n'))))?'valid':'invalid'; }
+    // missing: no usable signature (coach off, link switched off, not updated, or something else on the port): treat as not reachable.
+    // invalid: signed, but with a different key: the link code here doesn't match the coach's.
+    return { res, sig:rsig, verified:rsig==='valid', text:(rsig==='valid'&&bytes)?new TextDecoder().decode(bytes):null };
+  }
   async function coachPing(code){
     const at=new Date(); const lines=[]; const add=(k,v)=>lines.push(k+': '+v);
     let violation=null; const onViol=(e)=>{ violation=e; };
@@ -2668,13 +2718,16 @@ const App = (function () {
     const ctrl=('AbortController' in window)?new AbortController():null; const timer=setTimeout(()=>{ if(ctrl) ctrl.abort(); },6000);
     let verdict='', ok=false;
     try{
-      const res=await coachFetch('/link/v1/ping',{ method:'GET', headers:{ 'Authorization':'Bearer '+code }, signal:ctrl?ctrl.signal:undefined });
-      add('HTTP status',res.status);
-      if(res.status===200){ let body=null; const t=await readLimited(res,10000); if(t!=null){ try{ body=JSON.parse(t); }catch(e){} }
-        if(body&&body.ok===true&&body.version===1){ ok=true; verdict='✓ Connected. Cycling Coach answered and accepted the link code (feed version 1).'; }
+      if(!linkCryptoOk()) throw Object.assign(new Error('this browser can’t sign requests (needs a secure page with Web Crypto)'),{name:'NoCrypto'});
+      const r=await coachCall('/link/v1/ping','GET',null,code,10000,ctrl?ctrl.signal:undefined), res=r.res;
+      add('HTTP status (unverified unless the signature is valid)',res.status); add('Reply signature',r.sig);
+      if(r.sig==='missing') verdict='✗ No verifiable answer from Cycling Coach. It may not be running, its link may be switched off, it may not be updated for signed requests yet, or another program is using its port. Nothing secret was sent.';
+      else if(r.sig==='invalid') verdict='✗ Cycling Coach’s reply was signed with a different link code, so the code here doesn’t match the coach’s. Paste the current code from Cycling Coach in Settings.';
+      else if(res.status===200){ let body=null; const t=r.text; if(t!=null){ try{ body=JSON.parse(t); }catch(e){} }
+        if(body&&body.ok===true&&body.version===1){ ok=true; verdict='✓ Connected and verified. Cycling Coach accepted the signed request, and its reply was signed with your link code (feed version 1).'; }
         else if(body&&body.ok===true){ verdict='Connected, but the coach reports feed version '+String(body.version).slice(0,20)+'; this plugin expects version 1.'; }
         else verdict='Something answered at 127.0.0.1:8765, but not with the expected reply. Is Cycling Coach the app using that port?'; }
-      else if(res.status===401) verdict='Wrong link code. Copy it again from Cycling Coach and save it here.';
+      else if(res.status===401) verdict='Cycling Coach rejected the request’s time or one-time check. Is the Mac’s clock right? Try again.';
       else if(res.status===403) verdict='The link is switched off in Cycling Coach. Turn it on there, then test again.';
       else if(res.status===429){ coachSetLock(); if(!standalone) persist(); verdict='Too many wrong codes. Cycling Coach is refusing for now; this plugin won’t try again for 10 minutes.'; }
       else verdict='Unexpected reply from the coach (HTTP '+res.status+').';
@@ -2682,6 +2735,7 @@ const App = (function () {
       const name=(e&&e.name)||'Error', msg=String((e&&e.message)||e||'').slice(0,300);
       add('Error',name+(msg?(': '+msg):''));
       if(name==='AbortError') verdict='No answer within 6 seconds. Is the Mac awake and Cycling Coach running?';
+      else if(name==='NoCrypto') verdict='This browser can’t sign requests (it needs a secure page with Web Crypto), so Habits won’t contact the coach from here.';
       else verdict='The request was blocked or could not connect (see details below). Browsers hide the exact reason from the page; if Standard Notes lets you open Developer Tools, its Console shows the full message.';
     }finally{ clearTimeout(timer); await new Promise(r=>setTimeout(r,0)); document.removeEventListener('securitypolicyviolation',onViol); }
     if(violation&&!ok) verdict='Blocked by a Content-Security-Policy. This plugin’s own policy allows 127.0.0.1:8765, so the block most likely comes from the app hosting the plugin (Standard Notes).';
@@ -2690,6 +2744,9 @@ const App = (function () {
     if(coachHint) add('Address-space hint',coachHint);
     add('Plugin page origin',location.origin||location.protocol);
     { const ho=SNBridge.hostOrigin(); add('Host app origin',ho==null?'none':(String(ho).slice(0,100)||'(empty)')+(/^https?:\/\/[^/]+$/i.test(String(ho))?'':' (replies to it are not origin-restricted)')); }
+    { const ti=SNBridge.themeInfo(); add('Theme stylesheets from',ti.used.length?ti.used.join(', '):'none yet');
+      if(ti.refused.length) add('Theme stylesheets refused',ti.refused.join(', '));
+      add('Styles, fonts or images blocked since opening',CSP_BLOCKS.length?CSP_BLOCKS.join('; '):'none'); }
     add('Secure context',window.isSecureContext?'yes':'no');
     add('Standard Notes environment',(SNBridge.isStandalone()?'none (opened directly)':(SNBridge.env()||'unknown')));
     add('Browser',(navigator.userAgent||'').slice(0,300));
@@ -2712,7 +2769,7 @@ const App = (function () {
   function tidyCoach(co){
     if(!cObj(co)) return undefined; const o={};
     if(typeof co.code==='string'&&COACH_CODE_OK.test(co.code)) o.code=co.code;
-    if(co.state==='badcode'||co.state==='off') o.state=co.state;
+    if(co.state==='badcode'||co.state==='off'||co.state==='unverified') o.state=co.state;
     const lu=Number(co.lockUntil); if(Number.isFinite(lu)&&lu>Date.now()&&lu<Date.now()+3600000) o.lockUntil=lu;
     if(typeof co.syncedAt==='string'&&co.syncedAt.length<=40&&!isNaN(Date.parse(co.syncedAt))) o.syncedAt=co.syncedAt;
     const sum=sanSummary(sumToFeed(co.sum)); if(sum) o.sum=sum;
@@ -2748,7 +2805,7 @@ const App = (function () {
     if(code){ const sb=el('button','ghost ci-link',coachBusy?'Syncing…':'↻ Sync'); sb.type='button'; sb.disabled=coachBusy; sb.title='Get the latest from Cycling Coach'; sb.onclick=(e)=>{ e.stopPropagation(); coachSync(true); }; top.appendChild(sb); }
     card.appendChild(top);
     const line=(text,cls)=>card.appendChild(tx('div',cls||'cc-line',text));
-    if(c.state==='badcode') line('Wrong link code. Fix it in Settings (the gear button at the top), then tap Sync.','cc-warn');
+    if(c.state==='badcode'||c.state==='unverified') line('The link code doesn’t match Cycling Coach’s (its reply was signed with a different code). Paste the current code in Settings (the gear button at the top), then tap Sync.','cc-warn');
     else if(c.state==='off') line('The link is switched off in Cycling Coach. Turn it on there, then tap Sync.','cc-warn');
     else if(coachLocked()) line('Paused after too many wrong codes, until '+new Date(+c.lockUntil).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'.','cc-warn');
     if(s&&s.demo){ line('Cycling Coach is showing demo numbers, so nothing from it is shown here.'); }
@@ -2790,7 +2847,7 @@ const App = (function () {
   /* -- Settings section -- */
   function coachSection(){
     const sec=el('div','field coachsec'); sec.appendChild(tx('label',null,'Cycling Coach link'));
-    sec.appendChild(tx('div','small','Reads your plan and rides from the Cycling Coach app on this computer (127.0.0.1:8765) and talks to nothing else. It sends only the link code and, when you rate how you feel in the morning, that one number. It syncs once when Habits opens and when you tap Sync; if the coach can’t be reached (Mac asleep, or on your phone), the last sync stays on screen.'));
+    sec.appendChild(tx('div','small','Reads your plan and rides from the Cycling Coach app on this computer (127.0.0.1:8765) and talks to nothing else. It never sends the link code itself: every request is signed with it, and replies are only trusted if the coach signs them too. The only thing it sends is, when you rate how you feel in the morning, that one number. It syncs once when Habits opens and when you tap Sync; if the coach can’t be reached (Mac asleep, or on your phone), the last sync stays on screen.'));
     const out=el('div','coach-out'); out.setAttribute('role','status'); out.setAttribute('aria-live','polite');
     const copyBtn=el('button','ghost','Copy result'); copyBtn.type='button'; copyBtn.style.display='none';
     copyBtn.onclick=()=>copyText(coachLastResult,okd=>{ copyBtn.textContent=okd?'Copied ✓':'Select the text and copy it'; setTimeout(()=>copyBtn.textContent='Copy result',2500); });
@@ -2808,7 +2865,7 @@ const App = (function () {
         row.appendChild(inp); row.appendChild(save); body.appendChild(row);
         if(standalone) body.appendChild(tx('div','small','Demo mode: the code and synced data are kept only until this page closes.'));
       } else {
-        const st=c.state==='badcode'?'Wrong link code: remove it and paste the code again.':c.state==='off'?'Switched off in Cycling Coach.':coachLocked()?'Paused after too many wrong codes.':c.syncedAt?('Linked · last synced '+syncedWhen(c.syncedAt)+'.'):'Linked · not synced yet.';
+        const st=(c.state==='badcode'||c.state==='unverified')?'The link code doesn’t match Cycling Coach’s: turn the link off here and paste the current code from the coach.':c.state==='off'?'Switched off in Cycling Coach.':coachLocked()?'Paused after too many wrong codes.':c.syncedAt?('Linked · last synced '+syncedWhen(c.syncedAt)+'.'):'Linked · not synced yet.';
         body.appendChild(tx('div','small',st+' The code is stored in this note (encrypted by Standard Notes) and isn’t shown again.'));
         const row=el('div'); row.style.cssText='display:flex; gap:8px; flex-wrap:wrap;';
         const sync=el('button','primary','Sync now'); sync.type='button';
