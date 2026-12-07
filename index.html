@@ -15,7 +15,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OZVom95L6e3LwGZr2h1FmOE+3TMJvkHRSi4/im5bg1Q='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TFoiPSe8tufqHEQuLS11LJCBsdRf5Wo1eipg3tkC/5E='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Habits</title>
@@ -585,6 +585,13 @@
   .cc-line { font-size:13px; color:var(--fg); margin:2px 0; }
   .cc-warn { font-size:13px; color:var(--danger); margin:2px 0; }
   .cc-foot { font-size:11px; color:var(--muted); margin-top:6px; }
+  .coach-held { border:1px solid var(--border); border-radius:8px; padding:8px 10px; display:flex; flex-direction:column; gap:6px; }
+  .ch-head { font-size:13px; font-weight:600; }
+  .ch-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:6px; }
+  .ch-day { font-size:13px; font-weight:600; min-width:92px; }
+  .ch-cmp { flex:1; min-width:180px; font-size:12px; color:var(--muted); }
+  .ch-acts { display:flex; gap:6px; }
+  .ch-acts button { font-size:12px; padding:4px 8px; }
   .coach-out { white-space:pre-wrap; overflow-wrap:anywhere; font-family:ui-monospace,Menlo,monospace; font-size:12px; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:8px; margin-top:8px; }
 </style>
 </head>
@@ -2445,14 +2452,20 @@ const App = (function () {
   /* -- automatic ride log: stats only (never ticks the habit), each ride id once, never over a day you entered yourself -- */
   function coachHabit(){ const hid=coachPeek().habitId; return hid?data.habits.find(h=>h.id===hid&&!h.archived)||null:null; }
   function logRides(rides){
-    const c=coachObj(), h=coachHabit(); const res={added:0,kept:0}; if(!h) return res;
-    c.rides=c.rides||{}; if(c.autoHabit!==h.id){ c.auto={}; c.autoHabit=h.id; } c.auto=c.auto||{};
-    const byDay={};
-    rides.forEach(r=>{ if(c.rides[r.id]) return; c.rides[r.id]=r.date; (byDay[r.date]=byDay[r.date]||[]).push(r); });
+    const c=coachObj(), h=coachHabit(); const res={added:0,kept:0,heldDays:[]}; if(!h) return res;
+    c.rides=c.rides||{}; c.kept=c.kept||{}; if(c.autoHabit!==h.id){ c.auto={}; c.held={}; c.autoHabit=h.id; } c.auto=c.auto||{};
+    // one-time fix for 1.24.0, which marked left-out rides as handled: every logged ride has a snapshot for its day
+    if(c.v!==2){ Object.keys(c.rides).forEach(id=>{ if(!c.auto[c.rides[id]]) delete c.rides[id]; }); c.v=2; }
+    const byDay={}, held={};
+    rides.forEach(r=>{ if(c.rides[r.id]||c.kept[r.id]) return; (byDay[r.date]=byDay[r.date]||[]).push(r); });
     Object.keys(byDay).sort().forEach(d=>{
       const cur=metricOf(h.id,d), snap=c.auto[d];
       const mine=!cur || (snap && Math.abs((+cur.dist||0)-snap.dist)<0.005 && (+cur.min||0)===snap.min && (+cur.rpe||0)===(snap.rpe||0));
-      if(!mine){ res.kept+=byDay[d].length; return; }        // you typed or edited this day: leave it alone
+      if(!mine){                                              // you typed or edited this day: leave it alone, offer it for review
+        let hd=0, hm=0, hs=0, hw=0; byDay[d].forEach(r=>{ if(r.km) hd+=r.km/MI2KM; hm+=r.min; if(r.w&&r.min){ hs+=r.w*r.min; hw+=r.min; } });
+        held[d]={ dist:Math.round(hd*100)/100, min:Math.round(hm), w:hw?Math.round(hs/hw):0, wm:Math.round(hw), ids:byDay[d].map(r=>r.id) };
+        res.kept+=byDay[d].length; return; }
+      byDay[d].forEach(r=>{ c.rides[r.id]=d; });
       const baseWm=cur&&cur.w?(snap&&snap.wm!=null?snap.wm:(+cur.min||0)):0;   // minutes that actually had a power reading
       let dist=cur?(+cur.dist||0):0, min=cur?(+cur.min||0):0, wSum=baseWm*(cur&&+cur.w||0), wMin=baseWm;
       byDay[d].forEach(r=>{ if(r.km) dist+=r.km/MI2KM; min+=r.min; if(r.w&&r.min){ wSum+=r.w*r.min; wMin+=r.min; } res.added++; });
@@ -2464,8 +2477,21 @@ const App = (function () {
     const cut=addDays(todayStr(),-60);
     Object.keys(c.rides).forEach(id=>{ if(c.rides[id]<cut) delete c.rides[id]; });
     Object.keys(c.auto).forEach(d=>{ if(d<cut) delete c.auto[d]; });
+    Object.keys(c.kept).forEach(id=>{ if(c.kept[id]<cut) delete c.kept[id]; }); if(!Object.keys(c.kept).length) delete c.kept;
+    if(Object.keys(held).length) c.held=held; else delete c.held;   // rebuilt at every sync from what the feed still has
+    res.heldDays=Object.keys(held).sort();
     return res;
   }
+
+  function resolveHeld(d,use){
+    const c=coachObj(), h=coachHabit(), x=c.held&&c.held[d]; if(!h||!x) return;
+    if(use){ const cur=metricOf(h.id,d), rpe=cur?(+cur.rpe||0):0;
+      setMetric(h.id,d,{ dist:x.dist, min:x.min, rpe, w:x.w||0 }); c.auto=c.auto||{}; c.auto[d]={ dist:x.dist, min:x.min, wm:x.wm||0, rpe };
+      c.rides=c.rides||{}; x.ids.forEach(id=>{ c.rides[id]=d; }); }
+    else { c.kept=c.kept||{}; x.ids.forEach(id=>{ c.kept[id]=d; }); }
+    delete c.held[d]; if(!Object.keys(c.held).length) delete c.held;
+    persist(); render(); }
+  function shortDay(iso){ return new Date(iso+'T00:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}); }
 
   /* -- sync: once when Habits opens and when you tap Sync; on failure, keep the last data and stay quiet -- */
   async function coachSync(manual){
@@ -2490,7 +2516,7 @@ const App = (function () {
     if(!sum){ coachMsg=manual?('Cycling Coach sent something this version can’t read'+(raw&&raw.version!==1&&raw.version!=null?' (feed version '+String(raw.version).slice(0,10)+')':'')+'. Showing the last sync.'):''; render(); return; }
     c.state=''; c.sum=sum; c.syncedAt=new Date().toISOString();
     let lr={added:0,kept:0}; if(!sum.demo) lr=logRides(sanRides(raw.rides));
-    coachMsg=manual?('Synced'+(lr.added?(' · '+lr.added+' new ride'+(lr.added===1?'':'s')+' logged'):'')+(lr.kept?(' · '+lr.kept+' left out on days you entered yourself'):'')+'.'):'';
+    coachMsg=manual?('Synced'+(lr.added?(' · '+lr.added+' new ride'+(lr.added===1?'':'s')+' logged'):'')+(lr.kept?(' · '+lr.kept+' ride'+(lr.kept===1?'':'s')+' left out on '+lr.heldDays.map(shortDay).join(', ')+', which you filled in yourself. Review them in Settings'):'')+'.'):'';
     persist(); render();
   }
   function coachAutoSync(){ if(coachAutoTried||standalone||!coachCode()) return; coachAutoTried=true; setTimeout(()=>coachSync(false),400); }
@@ -2577,7 +2603,12 @@ const App = (function () {
     const lu=Number(co.lockUntil); if(Number.isFinite(lu)&&lu>Date.now()&&lu<Date.now()+3600000) o.lockUntil=lu;
     if(typeof co.syncedAt==='string'&&co.syncedAt.length<=40&&!isNaN(Date.parse(co.syncedAt))) o.syncedAt=co.syncedAt;
     const sum=sanSummary(sumToFeed(co.sum)); if(sum) o.sum=sum;
-    if(goodId(co.habitId)) o.habitId=co.habitId; if(goodId(co.autoHabit)) o.autoHabit=co.autoHabit;
+    if(goodId(co.habitId)) o.habitId=co.habitId; if(goodId(co.autoHabit)) o.autoHabit=co.autoHabit; if(co.v===2) o.v=2;
+    const RID=/^[A-Za-z0-9_.:-]{1,64}$/;
+    if(cObj(co.kept)){ const k={}; Object.keys(co.kept).slice(0,3000).forEach(id=>{ if(RID.test(id)&&goodDate(co.kept[id])) k[id]=co.kept[id]; }); if(Object.keys(k).length) o.kept=k; }
+    const hd=pickDateMap(co.held,v=>{ const x=cObj(v); if(!x) return undefined; const dist=cNum(x.dist,0,100000), min=cNum(x.min,0,100000);
+      const ids=(Array.isArray(x.ids)?x.ids:[]).filter(i=>typeof i==='string'&&RID.test(i)).slice(0,20);
+      return (dist!=null&&min!=null&&ids.length)?{ dist, min, w:cNum(x.w,0,3000)||0, wm:cNum(x.wm,0,100000)||0, ids }:undefined; }); if(hd) o.held=hd;
     if(cObj(co.rides)){ const r={}; Object.keys(co.rides).slice(0,3000).forEach(id=>{ if(/^[A-Za-z0-9_.:-]{1,64}$/.test(id)&&goodDate(co.rides[id])) r[id]=co.rides[id]; }); if(Object.keys(r).length) o.rides=r; }
     const au=pickDateMap(co.auto,v=>{ const x=cObj(v); if(!x) return undefined; const dist=cNum(x.dist,0,100000), min=cNum(x.min,0,100000), wm=cNum(x.wm,0,100000), rpe=cNum(x.rpe,0,10); return (dist!=null&&min!=null)?Object.assign({dist,min},wm!=null?{wm}:{},rpe?{rpe}:{}):undefined; }); if(au) o.auto=au;
     return Object.keys(o).length?o:undefined; }
@@ -2618,6 +2649,8 @@ const App = (function () {
     if(code){ const fr=el('div','ci-row'); fr.appendChild(tx('span','ci-l','How do you feel this morning?'));
       fr.appendChild(moodPicker(feels()[today]||0,v=>{ data.feel=data.feel||{}; if(v) data.feel[today]=v; else delete data.feel[today]; persist(); if(v) coachSendFeel(v); else { coachFeelMsg=''; render(); } }));
       card.appendChild(fr); if(coachFeelMsg) card.appendChild(tx('div','ci-note',coachFeelMsg)); }
+    const nHeld=c.held?Object.keys(c.held).length:0;
+    if(nHeld&&!coachMsg) card.appendChild(tx('div','ci-note','Rides on '+nHeld+' day'+(nHeld===1?'':'s')+' you filled in yourself are waiting for review in Settings (⚙).'));
     const foot=[]; if(c.syncedAt) foot.push('Last synced '+syncedWhen(c.syncedAt)); if(coachMsg) foot.push(coachMsg);
     if(foot.length) card.appendChild(tx('div','cc-foot',foot.join(' · ')));
     return card;
@@ -2666,7 +2699,19 @@ const App = (function () {
       sel.onchange=()=>{ const c2=coachObj(); if(sel.value){ c2.habitId=sel.value; const h=data.habits.find(x=>x.id===sel.value); if(h) h.workout=true; } else delete c2.habitId;
         persist(); render(); if(sel.value&&coachCode()){ coachSync(true).then(()=>{ showResult(coachMsg); draw(); }); } };
       hf.appendChild(sel); body.appendChild(hf);
-      body.appendChild(tx('div','small','Each cycling ride from the coach adds its distance, time and average power to that habit’s workout log, once. It doesn’t tick the habit, and days you entered or edited yourself are never changed.'));
+      body.appendChild(tx('div','small','Each cycling ride from the coach adds its distance, time and average power to that habit’s workout log, once. It doesn’t tick the habit, and days you entered or edited yourself are never changed unless you choose below.'));
+      const held=coachPeek().held||{}, hDays=Object.keys(held).sort().reverse(), hh=coachHabit();
+      if(hDays.length&&hh){
+        const box=el('div','coach-held'); box.appendChild(tx('div','ch-head','Rides left out ('+hDays.length+' day'+(hDays.length===1?'':'s')+')'));
+        box.appendChild(tx('div','small','These days already had an entry, perhaps the same ride from a Garmin import. Using the coach’s ride replaces distance, time and power for that day; your RPE stays.'));
+        hDays.forEach(d=>{ const x=held[d], cur=metricOf(hh.id,d); const row=el('div','ch-row');
+          row.appendChild(tx('div','ch-day',shortDay(d)));
+          const cmp=el('div','ch-cmp'); cmp.appendChild(tx('div',null,'Yours: '+(cur?metricSummary(cur,hh):'(empty)'))); cmp.appendChild(tx('div',null,'Coach: '+metricSummary({ dist:x.dist, min:x.min, w:x.w },hh)+(x.ids.length>1?(' ('+x.ids.length+' rides)'):''))); row.appendChild(cmp);
+          const acts=el('div','ch-acts');
+          const use=el('button','primary','Use the coach’s ride'); use.type='button'; use.onclick=()=>{ resolveHeld(d,true); draw(); };
+          const keep=el('button','ghost','Keep mine'); keep.type='button'; keep.onclick=()=>{ resolveHeld(d,false); draw(); };
+          acts.appendChild(use); acts.appendChild(keep); row.appendChild(acts); box.appendChild(row); });
+        body.appendChild(box); }
     };
     draw(); sec.appendChild(body); out.style.display='none'; sec.appendChild(out); return sec;
   }
