@@ -86,7 +86,11 @@ jobs:
                   bits = part.split()
                   if bits: pol[bits[0].lower()] = bits[1:]
               want = {"default-src": ["'none'"], "connect-src": ["http://127.0.0.1:8765"], "object-src": ["'none'"],
-                      "base-uri": ["'none'"], "form-action": ["'none'"], "frame-src": ["'none'"], "worker-src": ["'none'"]}
+                      "base-uri": ["'none'"], "form-action": ["'none'"], "frame-src": ["'none'"], "worker-src": ["'none'"],
+                      # images: nothing external; styles and fonts: only the hosts Standard Notes serves themes from
+                      "img-src": ["data:", "blob:"],
+                      "style-src": ["'unsafe-inline'", "data:", "https://app.standardnotes.com", "http://localhost:*", "http://127.0.0.1:*"],
+                      "font-src": ["data:", "https://app.standardnotes.com", "http://localhost:*", "http://127.0.0.1:*"]}
               for k, v in want.items():
                   if pol.get(k) != v:
                       errors.append(f"CSP {k} must be exactly {' '.join(v)} (found: {' '.join(pol.get(k, ['(missing)']))})")
