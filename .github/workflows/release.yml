@@ -13,6 +13,9 @@
 #
 # Security: turn on Settings → Releases → "Enable release immutability" so a published
 # release's tag can't be moved or deleted (i.e. v1.14.0 always means the same code).
+# Each release's notes list the SHA-256 of index.html, ext.json and package.json, and a daily
+# "pages-integrity" run compares what GitHub Pages is serving with the latest release: if they
+# differ (an unreleased or tampered file is live), the run fails and GitHub emails you.
 
 name: Release
 
@@ -22,16 +25,20 @@ on:
     paths: [ext.json, package.json, index.html, .github/workflows/release.yml, 'tests/**']
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '23 14 * * *'   # daily: check the live Pages files against the latest release
 
 permissions:
   contents: read
 
 concurrency:
-  group: release
+  # pull requests get their own group, so one can never hold up or cancel a release run on main
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || format('release-{0}', github.event_name == 'schedule' && 'integrity' || 'main') }}
   cancel-in-progress: false
 
 jobs:
   check:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.validate.outputs.version }}
@@ -93,7 +100,9 @@ jobs:
                       # images: nothing external; styles and fonts: only the hosts Standard Notes serves themes from
                       "img-src": ["data:", "blob:"],
                       "style-src": ["'unsafe-inline'", "data:", "https://app.standardnotes.com", "http://localhost:*", "http://127.0.0.1:*"],
-                      "font-src": ["data:", "https://app.standardnotes.com", "http://localhost:*", "http://127.0.0.1:*"]}
+                      # fonts: never local ports, so a theme stylesheet can't send page content anywhere
+                      "font-src": ["data:", "https://app.standardnotes.com"],
+                      "media-src": ["'none'"], "manifest-src": ["'none'"]}
               for k, v in want.items():
                   if pol.get(k) != v:
                       errors.append(f"CSP {k} must be exactly {' '.join(v)} (found: {' '.join(pol.get(k, ['(missing)']))})")
@@ -121,6 +130,7 @@ jobs:
           print(f"OK: version {version}")
 
   tests:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -168,8 +178,39 @@ jobs:
             exit 1
           fi
 
+          {
+            echo "SHA-256 of the released files (compare with what GitHub Pages serves):"
+            echo
+            for f in index.html ext.json package.json; do echo "    $(sha256sum "$f")"; done
+            echo
+          } > notes.md
           gh release create "$tag" \
             --target "$GITHUB_SHA" \
             --title "Habits ${tag}" \
+            --notes-file notes.md \
             --generate-notes
           echo "Created release ${tag}: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${tag}"
+
+  # Daily: is GitHub Pages serving exactly the files of the latest release? Web and mobile load index.html from Pages,
+  # so a file that changed without a release (or was tampered with) shows up here, and the failed run emails you.
+  pages-integrity:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare live Pages files with the latest release tag
+        run: |
+          tag=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -n1)
+          [ -n "$tag" ] || { echo "::error::No release tag found."; exit 1; }
+          base="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          bad=0
+          for f in index.html ext.json; do
+            want=$(git show "${tag}:${f}" | sha256sum | cut -d' ' -f1)
+            got=$(curl -fsSL --retry 3 -H 'Cache-Control: no-cache' "${base}/${f}?check=$(date +%s)" | sha256sum | cut -d' ' -f1)
+            if [ "$want" != "$got" ]; then echo "::error::${f} on GitHub Pages differs from release ${tag} (live ${got}, release ${want})."; bad=1
+            else echo "OK: ${f} matches ${tag} (${want})"; fi
+          done
+          exit $bad
