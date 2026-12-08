@@ -1,4 +1,4 @@
-"""Toolbar More menu, backup reminder, folding Today cards, habits-first setting."""
+"""Toolbar More menu, backup reminder, folding Today cards, habits-first setting, drawn icons."""
 import json, datetime as dt
 from playwright.sync_api import sync_playwright
 from harness import S, finish, start_coach, stop_coach; t=dt.date.today(); D=lambda n:(t-dt.timedelta(days=n)).isoformat()
@@ -41,6 +41,8 @@ with sync_playwright() as p:
     order=pg.frame_locator('#f').locator('.todayview > *').evaluate_all("els=>els.map(e=>e.className.split(' ')[0])")
     ok('habits-first: habits come before the cards', order.index('hrow')<order.index('today-cards'), order[:4])
     fr.locator('.todayview').screenshot(path=S+'/today.png')
+    # icons are drawn (Standard Notes desktop shows emoji as blank)
+    ok('habit icons and the settings button are drawn icons, not emoji', fr.locator('.hrow .hicon').count()>=2 and fr.locator('.hrow .hicon').count()==fr.locator('.hrow .hicon svg.hico').count() and fr.locator('#settingsBtn svg').count()==1, str(fr.locator('.hrow .hicon svg.hico').count())+' of '+str(fr.locator('.hrow .hicon').count()))
     ok('no page errors', not errs, errs[:2])
     b.close()
 finish(res)
