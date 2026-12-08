@@ -1,0 +1,216 @@
+# Versioned releases for the Habits Standard Notes extension.
+#
+# How to cut a release: bump "version" in BOTH ext.json and package.json, and point
+# ext.json's download_url at the matching tag, then commit to main. Example for 1.14.0:
+#   "version": "1.14.0"
+#   "download_url": "https://github.com/justice2425/sn-habits/archive/refs/tags/v1.14.0.zip"
+# This workflow then checks the files and creates the git tag v1.14.0 plus a GitHub Release.
+# Standard Notes desktop polls latest_url (ext.json), sees the new version, and installs the
+# zip GitHub auto-generates for that tag. Web/mobile keep loading index.html from GitHub Pages.
+#
+# Tests: the "tests" job runs tests/run_all.py (stand-in coach and Standard Notes; see tests/README.md).
+# A release is only made when both "check" and "tests" pass.
+#
+# Security: turn on Settings → Releases → "Enable release immutability" so a published
+# release's tag can't be moved or deleted (i.e. v1.14.0 always means the same code).
+# Each release's notes list the SHA-256 of index.html, ext.json and package.json, and a daily
+# "pages-integrity" run compares what GitHub Pages is serving with the latest release: if they
+# differ (an unreleased or tampered file is live), the run fails and GitHub emails you.
+
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [ext.json, package.json, index.html, .github/workflows/release.yml, 'tests/**']
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 14 * * *'   # daily: check the live Pages files against the latest release
+
+permissions:
+  contents: read
+
+concurrency:
+  # pull requests get their own group, so one can never hold up or cancel a release run on main
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || format('release-{0}', github.event_name == 'schedule' && 'integrity' || 'main') }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.validate.outputs.version }}
+    steps:
+      # Pinned to a full commit SHA (not a movable tag) so a compromised action can't be swapped in.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0 # tags are needed to compare against the last release
+          persist-credentials: false # don't leave the token in .git/config
+
+      - name: Validate versions, download_url and CSP hash
+        id: validate
+        shell: python
+        run: |
+          import base64, hashlib, json, os, re, subprocess, sys
+
+          errors = []
+          ext = json.load(open("ext.json", encoding="utf-8"))
+          pkg = json.load(open("package.json", encoding="utf-8"))
+          version = ext.get("version", "")
+          repo = os.environ["GITHUB_REPOSITORY"]
+
+          if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+              errors.append(f'ext.json version "{version}" is not MAJOR.MINOR.PATCH')
+          if pkg.get("version") != version:
+              errors.append(f'package.json version "{pkg.get("version")}" != ext.json version "{version}" '
+                            "(the Standard Notes desktop app reads the version from package.json inside the zip)")
+          want = f"https://github.com/{repo}/archive/refs/tags/v{version}.zip"
+          if ext.get("download_url") != want:
+              errors.append(f'ext.json download_url should be "{want}", found "{ext.get("download_url")}"')
+          if not ext.get("latest_url"):
+              errors.append("ext.json latest_url is missing (desktop needs it to detect updates)")
+
+          # The page's CSP allows exactly one inline script, by hash. A mismatch means the
+          # extension would load but none of its code would run, so never release that.
+          html = open("index.html", encoding="utf-8").read()
+          scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", html, re.S)
+          meta = re.search(r'<meta[^>]*http-equiv="Content-Security-Policy"[^>]*content="([^"]*)"', html, re.I)
+          csp = meta and re.search(r"script-src\s+([^;]*)", meta.group(1))
+          if len(scripts) != 1:
+              errors.append(f"expected exactly 1 inline <script> in index.html, found {len(scripts)}")
+          elif not csp:
+              errors.append("could not find script-src in the index.html Content-Security-Policy")
+          else:
+              digest = base64.b64encode(hashlib.sha256(scripts[0].encode("utf-8")).digest()).decode()
+              if f"'sha256-{digest}'" not in csp.group(1):
+                  errors.append(f"CSP script hash is stale: update script-src to 'sha256-{digest}'")
+
+          # Guard the rest of the policy so it can't be loosened by accident: one script by hash,
+          # one network address (the Cycling Coach app on this computer), and nothing else that
+          # could run code, embed pages, submit forms or rewrite links.
+          if meta:
+              pol = {}
+              for part in meta.group(1).split(";"):
+                  bits = part.split()
+                  if bits: pol[bits[0].lower()] = bits[1:]
+              want = {"default-src": ["'none'"], "connect-src": ["http://127.0.0.1:8765"], "object-src": ["'none'"],
+                      "base-uri": ["'none'"], "form-action": ["'none'"], "frame-src": ["'none'"], "worker-src": ["'none'"],
+                      # images: nothing external; styles and fonts: only the hosts Standard Notes serves themes from
+                      "img-src": ["data:", "blob:"],
+                      "style-src": ["'unsafe-inline'", "data:", "https://app.standardnotes.com", "http://localhost:*", "http://127.0.0.1:*"],
+                      # fonts: never local ports, so a theme stylesheet can't send page content anywhere
+                      "font-src": ["data:", "https://app.standardnotes.com"],
+                      "media-src": ["'none'"], "manifest-src": ["'none'"]}
+              for k, v in want.items():
+                  if pol.get(k) != v:
+                      errors.append(f"CSP {k} must be exactly {' '.join(v)} (found: {' '.join(pol.get(k, ['(missing)']))})")
+              ss = pol.get("script-src", [])
+              if len(ss) != 1 or not re.fullmatch(r"'sha256-[A-Za-z0-9+/=]+'", ss[0]):
+                  errors.append("CSP script-src must be a single 'sha256-…' hash: no hosts, 'unsafe-inline' or 'unsafe-eval'")
+          if scripts and re.search(r"\bconsole\.(log|info|debug|warn|error|trace|dir)\s*\(", scripts[0]):
+              print("::warning::index.html calls console.*; make sure nothing logged can include the link code or note contents.")
+
+          # Warn (don't fail) if index.html changed but the version wasn't bumped:
+          # desktop users would keep the old copy until the next version bump.
+          tag = f"v{version}"
+          if subprocess.run(["git", "rev-parse", "-q", "--verify", f"refs/tags/{tag}"],
+                            capture_output=True).returncode == 0:
+              if subprocess.run(["git", "diff", "--quiet", tag, "HEAD", "--", "index.html"]).returncode != 0:
+                  print(f"::warning::index.html differs from release {tag} but the version was not bumped; "
+                        "desktop users will not receive this change until you bump the version.")
+
+          for e in errors:
+              print(f"::error::{e}")
+          if errors:
+              sys.exit(1)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"version={version}\n")
+          print(f"OK: version {version}")
+
+  tests:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Install the test browser
+        run: |
+          python -m pip install -r tests/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Run the tests (stand-ins only; no real notes or coach)
+        env:
+          HABITS_TEST_SLOW: "2"   # GitHub's machines are slower: stretch fixed waits
+        run: python tests/run_all.py
+
+  release:
+    needs: [check, tests]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and the GitHub Release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false # gh uses GH_TOKEN below; git never needs to push
+
+      - name: Create tag and GitHub Release (if this version is new)
+        run: |
+          tag="v${VERSION}"
+          if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+            echo "Release ${tag} already exists; nothing to do."
+            exit 0
+          fi
+
+          latest=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' | sed 's/^v//' | sort -V | tail -n1)
+          if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$latest" "$VERSION" | sort -V | tail -n1)" != "$VERSION" ]; then
+            echo "::error::Version ${VERSION} is lower than the latest release v${latest}."
+            exit 1
+          fi
+
+          {
+            echo "SHA-256 of the released files (compare with what GitHub Pages serves):"
+            echo
+            for f in index.html ext.json package.json; do echo "    $(sha256sum "$f")"; done
+            echo
+          } > notes.md
+          gh release create "$tag" \
+            --target "$GITHUB_SHA" \
+            --title "Habits ${tag}" \
+            --notes-file notes.md \
+            --generate-notes
+          echo "Created release ${tag}: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${tag}"
+
+  # Daily: is GitHub Pages serving exactly the files of the latest release? Web and mobile load index.html from Pages,
+  # so a file that changed without a release (or was tampered with) shows up here, and the failed run emails you.
+  pages-integrity:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare live Pages files with the latest release tag
+        run: |
+          tag=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -n1)
+          [ -n "$tag" ] || { echo "::error::No release tag found."; exit 1; }
+          base="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          bad=0
+          for f in index.html ext.json; do
+            want=$(git show "${tag}:${f}" | sha256sum | cut -d' ' -f1)
+            got=$(curl -fsSL --retry 3 -H 'Cache-Control: no-cache' "${base}/${f}?check=$(date +%s)" | sha256sum | cut -d' ' -f1)
+            if [ "$want" != "$got" ]; then echo "::error::${f} on GitHub Pages differs from release ${tag} (live ${got}, release ${want})."; bad=1
+            else echo "OK: ${f} matches ${tag} (${want})"; fi
+          done
+          exit $bad
