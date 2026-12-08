@@ -10,7 +10,7 @@ os.environ.setdefault('HABITS_TEST_WORK', tempfile.mkdtemp(prefix='habits-tests-
 sys.path.insert(0, HERE)
 import harness
 
-SUITES = ['test_vectors', 'test_link', 'test_plan', 'test_signed', 'test_security', 'test_sandbox', 'test_ux']
+SUITES = ['test_vectors', 'test_link', 'test_plan', 'test_signed', 'test_security', 'test_sandbox', 'test_ux', 'test_spell']
 
 def port_open(port):
     with socket.socket() as s:

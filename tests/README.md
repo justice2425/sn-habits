@@ -19,6 +19,7 @@ GitHub runs them automatically on every change (the **tests** job in `.github/wo
 | `test_security` | Built-in names as ride ids, 8 MB replies, oversized imports, spreadsheet formulas in the CSV export |
 | `test_sandbox` | A sandboxed frame like Standard Notes desktop: `Origin: null`, exports fall back to Copy, theme rules |
 | `test_ux` | Toolbar More menu, backup reminder, folding Today cards, habits-first setting |
+| `test_spell` | Journal spelling and light grammar check: prepared only when used, steps through issues in order, each grammar rule, your dictionary and slips, Escape and F7, no network use |
 
 ## Running them yourself
 
