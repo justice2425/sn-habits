@@ -16,7 +16,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8DHpD4rj3r/7vI867EBoupGfqhaLs8AUQbf8x5C9Nbw='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob:; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FOHWu7SEPMj8EJLQu578qNOYl143l/T2+1ljbkOB3gM='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob:; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Habits</title>
@@ -610,6 +610,8 @@
   .tg-top > span:first-of-type { flex:1; }
   .ico { vertical-align:-2px; }
   .streak .ico { vertical-align:-1px; margin-right:1px; }
+  .hico { width:1.15em; height:1.15em; vertical-align:-.2em; }
+  .hicon .hico, .dp-ic .hico { width:22px; height:22px; vertical-align:middle; }
   .coach-out { white-space:pre-wrap; overflow-wrap:anywhere; font-family:ui-monospace,Menlo,monospace; font-size:12px; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:8px; margin-top:8px; }
 </style>
 </head>
@@ -945,6 +947,34 @@ const App = (function () {
   const SCHEMA = 1;
   const COLORS = ['#2f6fed','#30a46c','#f5a623','#e5484d','#8e4ec6','#0aa5b8','#d6409f','#a18072'];
   const ICONS = ['🚴','💪','📖','✍️','🏃','🧘','💧','🥗','😴','🎸','🧹','💊','☀️','📵'];
+  // Drawn versions of the habit icons. The note still stores the emoji (so nothing changes in your data), but the app draws
+  // these instead, because Standard Notes desktop shows emoji as blank. Line icons in the habit's colour (currentColor).
+  const HABIT_SVG={
+    '🚴':['Cycling','<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9.5 9h5.5l3.5 7.5M9.5 9l3 7.5L15 9M8 6.5h3M15 9l1-3h2"/>'],
+    '💪':['Strength','<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'],
+    '🏋️':['Workout','<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'],
+    '📖':['Reading','<path d="M12 6.5c-2.2-1.6-5-1.9-8-1.1v13c3-.8 5.8-.5 8 1.1 2.2-1.6 5-1.9 8-1.1v-13c-3-.8-5.8-.5-8 1.1zM12 6.5v13"/>'],
+    '✍️':['Writing','<path d="M15.5 4.5l4 4L9 19l-5 1 1-5zM13.5 6.5l4 4"/>'],
+    '🏃':['Running','<circle cx="14.5" cy="4.5" r="1.8"/><path d="M13.5 8 10 12l3 2.2-1.2 6.3M13.5 8l2.7 3.2 3 .8M10 12l-3.5.8M14.6 15.6l3.6 1.9"/>'],
+    '🧘':['Meditation','<circle cx="12" cy="5" r="2"/><path d="M12 8.2v4.8M7 11l5 2 5-2M4.5 19c2.2-2 4.9-3 7.5-3s5.3 1 7.5 3M8 19h8"/>'],
+    '💧':['Water','<path d="M12 3.5c3 4 6 7.4 6 10.6a6 6 0 0 1-12 0c0-3.2 3-6.6 6-10.6z"/>'],
+    '🥗':['Healthy eating','<path d="M3.5 12h17a8.5 8.5 0 0 1-17 0zM9 12c0-3 1.6-5.2 4.2-6.3M13.5 12c.5-2.6 2.1-4.2 4.6-4.7"/>'],
+    '😴':['Sleep','<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.4 6.4 0 0 0 10 10z"/>'],
+    '🎸':['Music','<path d="M9 17.5V6l10-2v11.5"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="15.5" r="2"/>'],
+    '🧹':['Cleaning','<path d="M15.5 3 11.5 12M7 12h8l1.5 8.5h-11zM9.2 15.5l-.4 5M12.8 15.5l.4 5"/>'],
+    '💊':['Medication','<g transform="rotate(-45 12 12)"><rect x="4" y="8.5" width="16" height="7" rx="3.5"/><path d="M12 8.5v7"/></g>'],
+    '☀️':['Morning','<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'],
+    '📵':['Less phone','<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2M4 4l16 16"/>'],
+    '🎯':['Goal','<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'],
+  };
+  const habitIconKey=s=>String(s||'').replace(/️/g,'');
+  const HABIT_SVG_BY_KEY={}; Object.keys(HABIT_SVG).forEach(k=>{ HABIT_SVG_BY_KEY[habitIconKey(k)]=HABIT_SVG[k]; });
+  // Safe HTML for a habit icon: a fixed drawn icon if we have one, otherwise the escaped text (or a dot).
+  function habitIconHTML(icon){ const d=HABIT_SVG_BY_KEY[habitIconKey(icon)];
+    if(d) return '<svg class="hico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d[1]+'</svg>';
+    return esc(icon||'•'); }
+  function habitIconName(icon){ const d=HABIT_SVG_BY_KEY[habitIconKey(icon)]; return d?d[0]:'Icon'; }
+
   const MILESTONES = [7,14,30,60,100,180,365];
 
   let data=null, dirty=false, editingId=null, standalone=false;
@@ -1370,7 +1400,7 @@ const App = (function () {
     s.appendChild(el('div','small ins-sub','Mood on days you did it vs. days you didn’t (last 90 days)'));
     if(!rows.length) s.appendChild(el('div','small','Not enough overlap yet: each habit needs at least 3 rated days done and 3 not done.'));
     rows.slice(0,6).forEach(r=>{ const row=el('div','ins-row');
-      row.appendChild(el('div','ins-hname','<span style="color:'+safeColor(r.color,'var(--fg)')+'">'+esc(r.icon)+'</span> '+esc(r.label)));
+      row.appendChild(el('div','ins-hname','<span style="color:'+safeColor(r.color,'var(--fg)')+'">'+habitIconHTML(r.icon)+'</span> '+esc(r.label)));
       const d=Math.round(r.diff*10)/10; const cls=d>=0.5?'up':d<=-0.5?'down':'steady';
       const txt=el('div','ins-mood', (Math.round(r.on*10)/10)+' vs '+(Math.round(r.off*10)/10)+' <span class="ins-trend '+cls+'">'+(d>0?'+':'')+d+'</span>');
       txt.title='Done: '+r.nOn+' rated days · not done: '+r.nOff+' rated days'; row.appendChild(txt);
@@ -1527,7 +1557,7 @@ const App = (function () {
       if(h.auto){ wrap.appendChild(planRow(h)); wrap.appendChild(miniStrip(h)); return; }
       const row=el('div','hrow');
       const main=el('div','hmain');
-      const ic=el('div','hicon'); ic.textContent=h.icon||'•'; ic.style.color=safeColor(h.color,'var(--fg)');
+      const ic=el('div','hicon',habitIconHTML(h.icon)); ic.style.color=safeColor(h.color,'var(--fg)');
       const scheduled=scheduledOn(h,today);
       const name=el('div','hname'); name.innerHTML=esc(h.name)+(scheduled?'':'<span class="rest">rest day</span>');
       main.appendChild(ic); main.appendChild(name); row.appendChild(main);
@@ -1621,7 +1651,7 @@ const App = (function () {
     const DOW=dowLabels('1');
     for(let i=DAYS-1;i>=0;i--){ const d=addDays(today,-i); gv.appendChild(el('div','gdow',DOW[dowIndex(d)])); }
     act.forEach(h=>{
-      const lbl=el('div','glabel'); lbl.innerHTML='<span style="color:'+safeColor(h.color,'var(--fg)')+'">'+esc(h.icon||'•')+'</span> '+esc(h.name);
+      const lbl=el('div','glabel'); lbl.innerHTML='<span style="color:'+safeColor(h.color,'var(--fg)')+'">'+habitIconHTML(h.icon)+'</span> '+esc(h.name);
       lbl.style.cursor='pointer'; lbl.onclick=()=>openEditor(h.id); gv.appendChild(lbl);
       for(let i=DAYS-1;i>=0;i--){ const d=addDays(today,-i); const sched=scheduledOn(h,d); const done=isDoneOn(h,d);
         const cell=el('div','cell'+(done?' done':'')+(d===today?' today':'')+(sched?'':' off')+(isSkipped(h,d)?' skip':''));
@@ -1646,7 +1676,7 @@ const App = (function () {
     const today=todayStr();
     act.forEach(h=>{
       const card=el('div','scard');
-      card.appendChild(el('h4','', '<span style="color:'+safeColor(h.color,'var(--fg)')+'">'+esc(h.icon||'•')+'</span> '+esc(h.name)));
+      card.appendChild(el('h4','', '<span style="color:'+safeColor(h.color,'var(--fg)')+'">'+habitIconHTML(h.icon)+'</span> '+esc(h.name)));
       const metric=(n,l)=>'<div class="smetric"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>';
       const m=el('div','smetrics'); m.innerHTML = metric(currentStreak(h),'Current streak')+metric(longestStreak(h),'Longest')+metric(completionRate(h,30)+'%','30-day')+metric(totalDone(h),'Total');
       card.appendChild(m);
@@ -1708,7 +1738,7 @@ const App = (function () {
     const s4=el('div','ins-card'); s4.appendChild(el('h4',null,'Per-habit momentum (14d vs prior 14d)'));
     act.forEach(h=>{ const m=habitMomentum(h); const row=el('div','ins-row');
       const tag={up:'↑',down:'↓',steady:'→',new:'•'}[m.dir]; const col={up:'var(--success)',down:'var(--danger)',steady:'var(--muted)',new:'var(--muted)'}[m.dir];
-      row.appendChild(el('div','ins-hname', '<span style="color:'+safeColor(h.color,'var(--fg)')+'">'+esc(h.icon||'•')+'</span> '+esc(h.name)));
+      row.appendChild(el('div','ins-hname', '<span style="color:'+safeColor(h.color,'var(--fg)')+'">'+habitIconHTML(h.icon)+'</span> '+esc(h.name)));
       const b=ibar(m.recent,safeColor(h.color,'var(--accent)')); row.appendChild(b);
       row.appendChild(el('div','ins-rval','<span style="color:'+col+'">'+tag+'</span> '+(m.recent==null?'–':m.recent+'%'))); s4.appendChild(row); });
     wrap.appendChild(s4);
@@ -1874,7 +1904,7 @@ const App = (function () {
       const order=act.slice().sort((a,b)=>(scheduledOn(b,cur)?1:0)-(scheduledOn(a,cur)?1:0));
       order.forEach(h=>{
         const row=el('div','dp-h'); const sched=scheduledOn(h,cur), skip=isSkipped(h,cur), done=isDoneOn(h,cur);
-        const ic=el('span','dp-ic'); ic.textContent=h.icon||'•'; ic.style.color=safeColor(h.color,'var(--fg)'); row.appendChild(ic);
+        const ic=el('span','dp-ic',habitIconHTML(h.icon)); ic.style.color=safeColor(h.color,'var(--fg)'); row.appendChild(ic);
         const mid=el('div','dp-mid'); const nm=el('div','dp-name'); nm.textContent=h.name;
         if(skip) nm.appendChild(el('span','dp-tag','rest')); else if(!sched) nm.appendChild(el('span','dp-tag','not scheduled'));
         mid.appendChild(nm);
@@ -2052,7 +2082,7 @@ const App = (function () {
     const it=el('div','jitem');
     const editBtn=el('button','ghost jedit','✏️ Edit'); editBtn.type='button';
     if(e.kind==='note'){ const h=data.habits.find(x=>x.id===e.hid);
-      it.appendChild(el('div','ji-ic', esc(h?(h.icon||'•'):'•')));
+      it.appendChild(el('div','ji-ic', h?habitIconHTML(h.icon):'•'));
       const tx=el('div','ji-txt'); tx.appendChild(el('div','ji-name', (h?esc(h.name):'(deleted habit)')+' · habit note'));
       tx.appendChild(jBody('n:'+e.hid+':'+e.date, e.text)); it.appendChild(tx);
       if(h){ editBtn.title='Edit this note'; editBtn.onclick=()=>openDay(e.hid,e.date); it.appendChild(editBtn); }
@@ -2293,13 +2323,13 @@ const App = (function () {
     // by activity, same calendar week as the summary
     wrap.appendChild(el('div','tr-sec','By activity · this week'));
     sh.forEach(h=>{ const a=weekVolume(wkStart,[h]); const row=el('div','tr-hrow');
-      row.innerHTML='<span class="tr-hic" style="color:'+safeColor(h.color,'var(--fg)')+'">'+esc(h.icon||'•')+'</span><span class="tr-hname">'+esc(h.name)+'</span><span class="tr-hval">'+(a.c?(fmtHours(a.m)+' · '+fmtDist(a.d)+' · '+a.c+' session'+(a.c===1?'':'s')):'–')+'</span>';
+      row.innerHTML='<span class="tr-hic" style="color:'+safeColor(h.color,'var(--fg)')+'">'+habitIconHTML(h.icon)+'</span><span class="tr-hname">'+esc(h.name)+'</span><span class="tr-hval">'+(a.c?(fmtHours(a.m)+' · '+fmtDist(a.d)+' · '+a.c+' session'+(a.c===1?'':'s')):'–')+'</span>';
       wrap.appendChild(row); });
     const recent=allWorkouts(45).slice(0,12);
     if(recent.length){ wrap.appendChild(el('div','tr-sec','Recent sessions'));
       recent.forEach(r=>{ const parts=[]; if(+r.m.dist) parts.push(fmtDist(r.m.dist)); if(+r.m.min) parts.push(fmtDur(r.m.min)); if(+r.m.rpe) parts.push('RPE '+(+r.m.rpe));
         const row=el('div','tr-srow'); row.style.cursor='pointer';
-        row.innerHTML='<span class="tr-sic" style="color:'+safeColor(r.habit.color,'var(--fg)')+'">'+esc(r.habit.icon||'•')+'</span><span class="tr-sname">'+esc(r.habit.name)+' <span class="tr-sdate">'+esc(fmtDate(r.date))+'</span></span><span class="tr-sval">'+esc(parts.join(' · '))+'</span>';
+        row.innerHTML='<span class="tr-sic" style="color:'+safeColor(r.habit.color,'var(--fg)')+'">'+habitIconHTML(r.habit.icon)+'</span><span class="tr-sname">'+esc(r.habit.name)+' <span class="tr-sdate">'+esc(fmtDate(r.date))+'</span></span><span class="tr-sval">'+esc(parts.join(' · '))+'</span>';
         row.onclick=()=>openDay(r.habit.id,r.date); wrap.appendChild(row); });
     }
     return wrap;
@@ -2367,7 +2397,7 @@ const App = (function () {
     renderIconPick(); renderColorPick(); renderDayPick(); syncSchedFields();
     $('#overlay').classList.add('open'); $('#h_name').focus();
   }
-  function renderIconPick(){ const box=$('#h_icons'); box.innerHTML=''; ICONS.forEach(ic=>{ const b=el('button',pickIcon===ic?'on':'',ic); b.onclick=()=>{ pickIcon=ic; renderIconPick(); }; box.appendChild(b); }); }
+  function renderIconPick(){ const box=$('#h_icons'); box.innerHTML=''; ICONS.forEach(ic=>{ const b=el('button',habitIconKey(pickIcon)===habitIconKey(ic)?'on':'',habitIconHTML(ic)); b.title=habitIconName(ic); b.setAttribute('aria-label',habitIconName(ic)); b.onclick=()=>{ pickIcon=ic; renderIconPick(); }; box.appendChild(b); }); }
   function renderColorPick(){ const box=$('#h_colors'); box.innerHTML=''; COLORS.forEach(c=>{ const b=el('button',pickColor===c?'on':''); b.style.background=c; b.onclick=()=>{ pickColor=c; renderColorPick(); }; box.appendChild(b); }); }
   function renderDayPick(){ const box=$('#h_days'); box.innerHTML=''; const lbl=['Su','Mo','Tu','We','Th','Fr','Sa'];
     for(let d=0;d<7;d++){ const b=el('button','dow-btn'+(pickDays.includes(d)?' on':''),lbl[d]); b.onclick=()=>{ if(pickDays.includes(d)) pickDays=pickDays.filter(x=>x!==d); else pickDays.push(d); renderDayPick(); }; box.appendChild(b); } }
@@ -2414,7 +2444,7 @@ const App = (function () {
     if(!arch.length) body.appendChild(el('div','small','No archived habits.'));
     arch.forEach(h=>{
       const row=el('div','hrow');
-      const ic=el('div','hicon'); ic.textContent=h.icon||'•'; ic.style.color=safeColor(h.color,'var(--fg)');
+      const ic=el('div','hicon',habitIconHTML(h.icon)); ic.style.color=safeColor(h.color,'var(--fg)');
       row.appendChild(ic); row.appendChild(el('div','hname',esc(h.name)));
       const un=el('button','ghost','Unarchive'); un.onclick=()=>{ h.archived=false; persist(); ov.remove(); render(); };
       const del=el('button','danger','Delete'); del.onclick=()=>{ const tid=h.id; ov.remove();
@@ -2612,7 +2642,7 @@ const App = (function () {
   function planStatusWord(st){ return {followed:'followed ✓', partial:'partly followed', missed:'missed', excused:'excused (sick or away)'}[st]||'not tracked'; }
   function planRow(h){
     const row=el('div','hrow'); const main=el('div','hmain'); main.style.cursor='default';
-    const ic=el('div','hicon'); ic.textContent=h.icon||'🎯'; ic.style.color=safeColor(h.color,'var(--fg)');
+    const ic=el('div','hicon',habitIconHTML(h.icon||'🎯')); ic.style.color=safeColor(h.color,'var(--fg)');
     const nm=el('div','hname'); nm.textContent=h.name; nm.appendChild(tx('span','rest','set by Cycling Coach after each day'));
     main.appendChild(ic); main.appendChild(nm); row.appendChild(main);
     const st=currentStreak(h); if(st>0){ const sb=el('span','streak',FLAME+' '+st); sb.title='Days in a row following the plan'; row.appendChild(sb); }
@@ -2938,7 +2968,7 @@ const App = (function () {
       const hf=el('div'); hf.style.cssText='display:flex; align-items:center; gap:8px; flex-wrap:wrap;';
       hf.appendChild(tx('span','small','Log rides on:'));
       const sel=el('select'); sel.style.width='auto'; const none=el('option'); none.value=''; none.textContent='— don’t log rides —'; sel.appendChild(none);
-      data.habits.filter(h=>!h.archived&&!h.auto).forEach(h=>{ const o=el('option'); o.value=h.id; o.textContent=(h.icon?h.icon+' ':'')+h.name; sel.appendChild(o); });
+      data.habits.filter(h=>!h.archived&&!h.auto).forEach(h=>{ const o=el('option'); o.value=h.id; o.textContent=h.name; sel.appendChild(o); });
       sel.value=coachPeek().habitId||'';
       sel.onchange=()=>{ const c2=coachObj(); if(sel.value){ c2.habitId=sel.value; const h=data.habits.find(x=>x.id===sel.value); if(h) h.workout=true; } else delete c2.habitId;
         persist(); render(); if(sel.value&&coachCode()){ coachSync(true).then(()=>{ showResult(coachMsg); draw(); }); } };
