@@ -5,7 +5,7 @@ from harness import S, finish, setmode
 res=[]; ok=lambda n,c,x='': res.append(('PASS' if c else 'FAIL')+'  '+n+(('  ['+str(x)+']') if x!='' else ''))
 t=dt.date.today(); D=lambda n:(t-dt.timedelta(days=n)).isoformat()
 board={"schema":1,"habits":[{"id":"cyc","name":"Cycling","icon":"🚴","color":"#2f6fed","schedule":{"type":"daily"},"track":"check","goal":1,"unit":"","workout":True,"archived":False,"createdAt":"2026-01-01T00:00:00Z"}],
-  "log":{},"notes":{},"metrics":{},"entries":[],"ui":{"view":"today"},"gam":{},"settings":{"celebrate":False},"coach":{"code":"good-code-123","habitId":"cyc"}}
+  "log":{},"notes":{},"metrics":{},"entries":[],"ui":{"view":"today"},"gam":{},"settings":{"celebrate":False},"coach":{"code":"good-code-123-abcdefghij","habitId":"cyc"}}
 setmode('ok')
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1000,'height':1400}); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e))); dls=[]; pg.on('download',lambda d: dls.append(d))
@@ -28,6 +28,7 @@ with sync_playwright() as p:
     F=[f for f in pg.frames if ':8768' in f.url][0]
     ok('allowed theme stylesheet applies', F.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--sn-stylekit-info-color').trim()")=='#ff7a00')
     ok('theme from a disallowed address is never requested', not any('evil.example' in u for u in reqs))
+    ok('…and is never even added to the page (the URL check, not only the CSP)', F.evaluate("()=>[...document.querySelectorAll('link.sn-theme')].every(l=>!l.href.includes('evil.example'))") and F.evaluate("()=>document.querySelectorAll('link.sn-theme').length")>=1)
     ok('image referenced by a theme is stopped by the CSP', any('tile.png' in u and f=='csp' for u,f in failed), [f for u,f in failed if 'tile.png' in u])
     b.close()
 finish(res)

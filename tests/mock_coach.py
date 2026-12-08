@@ -5,7 +5,7 @@
 # Stand-in Cycling Coach: modes read from mode.txt on each request (ok, demo, v2, 401, 403, 429, garbage).
 import http.server, json, datetime as dt, sys, time, hmac
 import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import linksig as L
-CODE='good-code-123'; KEY=L.derive_key(CODE); OTHER=L.derive_key('a-different-code'); SEEN={}
+CODE='good-code-123-abcdefghij'; KEY=L.derive_key(CODE); OTHER=L.derive_key('a-different-code'); SEEN={}
 S=os.environ['HABITS_TEST_WORK']   # holds mode.txt (which behaviour to imitate) and the request log
 def mode():
     try: return open(S+'/mode.txt').read().strip()
@@ -47,7 +47,10 @@ class H(http.server.BaseHTTPRequestHandler):
     def reply(self,st,obj):
         body=json.dumps(obj).encode(); self.send_response(st); self.cors(); self.send_header('Content-Type','application/json')
         n=getattr(self,'nonce',None); m=mode()
-        if n and m not in ('legacy','squatter','linkoff'): self.send_header('X-Link-Sig', L.sign(OTHER if m=='401' else KEY, L.response_canon(n,st,body)))
+        if n and m not in ('legacy','squatter','linkoff'):
+            # sigother / sigstatus / sigbody: a genuine signature, but for another request's nonce, another status or another body
+            sn,ss,sb=(('A'*24) if m=='sigother' else n),(st+1 if m=='sigstatus' else 200 if m=='sigas200' else st),(body+b' ' if m=='sigbody' else body)
+            self.send_header('X-Link-Sig', L.sign(OTHER if m=='401' else KEY, L.response_canon(sn,ss,sb)))
         if m=='badsig' and n: pass
         self.end_headers(); self.wfile.write(body)
     def do_OPTIONS(self): print('REQ OPTIONS',self.path,flush=True); self.send_response(204); self.cors(); self.end_headers()
@@ -72,6 +75,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         st=self.auth(b''); print('REQ GET',self.path,'->',st if st!=200 else mode(),flush=True)
         if st!=200: return self.reply(st,{"ok":False})
+        if mode()=='sigas200': return self.reply(429,{"ok":False})   # a 429, signed as if it were a 200
         if self.path=='/link/v1/ping': return self.reply(200,{"ok":True,"version":1})
         if self.path=='/link/v1/summary':
             m=mode()
@@ -90,6 +94,19 @@ class H(http.server.BaseHTTPRequestHandler):
                 except Exception: pass
                 return
             if m=='v2': return self.reply(200,dict(summary(),version=2))
+            if m=='bigsigned': return self.reply(200,dict(summary(),pad='p'*400000))   # correctly signed, but over the plugin's 300 KB limit
+            if m=='fuzz':   # signed, but every field hostile: wrong types, out of range, over-long, unknown and prototype keys
+                t2=dt.date.today(); D2=lambda k:(t2-dt.timedelta(days=k)).isoformat(); big='x'*20000; mid='y'*300
+                return self.reply(200,{"version":1,"generatedAt":big,"today":"2026-02-30","demo":"yes","__proto__":{"polluted":1},"constructor":{"prototype":{"polluted":1}},
+                  "todayWorkout":{"title":["<b>"],"minutes":-5,"changedByCheckin":"true","originalTitle":big,"rodeMin":1e9,"extra":1},
+                  "readiness":{"level":"<script>","selfRating":9},
+                  "upcoming":[{"date":"2026-13-01","title":"x","minutes":30}]+[{"date":D2(-i),"title":mid,"minutes":"60","hard":"yes","__proto__":{"p":1}} for i in range(1,40)],
+                  "past":[{"date":D2(i),"planned":{"title":mid,"min":99999},"rodeMin":-1,"status":"<i>","hrv":9999} for i in range(1,60)]+[{"date":"__proto__"},"junk",None,7],
+                  "rides":[{"id":"__proto__","date":D2(1),"cycling":True,"minutes":30},{"id":{"x":1},"date":D2(1),"cycling":True,"minutes":30},{"id":"r1","date":D2(1),"cycling":"yes","minutes":30},
+                           {"id":"r2","date":D2(1),"cycling":True,"minutes":1e12,"km":-3,"avgWatts":"200"}],
+                  "streakDays":-1,"planFollowedPct":250,"ftp":{"current":"180","target":1e9,"targetDate":"soon","onPace":"yes"},
+                  "race":{"name":big,"daysTo":"103","verdict":"winning"},"weeklySummary":{"weekOf":"x","text":big},
+                  "lastRide":{"date":D2(-3),"name":big,"minutes":62}})
             if m=='garbage':
                 gb=b'<html>not json'; self.send_response(200); self.cors()
                 if self.nonce: self.send_header('X-Link-Sig', L.sign(KEY, L.response_canon(self.nonce,200,gb)))

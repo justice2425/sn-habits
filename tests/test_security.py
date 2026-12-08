@@ -11,7 +11,7 @@ let bad=Object.entries(cases).filter(([i,o])=>csvCell(i)!==o); console.log(JSON.
 out=subprocess.run(['node','-e',js,os.path.join(REPO,'index.html')],capture_output=True,text=True)
 ok('CSV export: formula-like cells become text, plain numbers stay numbers', out.returncode==0 and out.stdout.strip()=='[]', out.stdout.strip() or out.stderr[:200])
 board={"schema":1,"habits":[{"id":"cyc","name":"Cycling","icon":"🚴","color":"#2f6fed","schedule":{"type":"daily"},"track":"check","goal":1,"unit":"","workout":True,"archived":False,"createdAt":"2026-01-01T00:00:00Z"}],
-  "log":{},"notes":{},"metrics":{},"entries":[],"ui":{"view":"today"},"gam":{},"settings":{"celebrate":False},"coach":{"code":"good-code-123","habitId":"cyc"}}
+  "log":{},"notes":{},"metrics":{},"entries":[],"ui":{"view":"today"},"gam":{},"settings":{"celebrate":False},"coach":{"code":"good-code-123-abcdefghij","habitId":"cyc"}}
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1000,'height':1400}); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
     setmode('evilids'); pg.goto('http://127.0.0.1:8770/host.html'); pg.evaluate("n=>localStorage.setItem('note',n)",json.dumps(board)); pg.reload(); pg.wait_for_timeout(2500)

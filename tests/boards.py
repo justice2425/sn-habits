@@ -1,0 +1,28 @@
+"""Shared test boards: a realistic clean one, and a hostile one with markup and built-in property names everywhere."""
+import json, datetime as dt
+t = dt.date.today(); D = lambda n: (t - dt.timedelta(days=n)).isoformat()
+H = '<img src=x onerror="window.__pwned=1"><b class="canary">x</b>"><svg onload=window.__pwned=2></textarea><meta http-equiv=refresh content="0;url=http://127.0.0.1:9/">&amp;'
+CODE = 'good-code-123-abcdefghij'
+def habit(i, name, **k): return dict({"id": i, "name": name, "icon": "🚴", "color": "#2f6fed", "schedule": {"type": "daily"}, "track": "check", "goal": 1, "unit": "", "workout": False, "archived": False, "createdAt": "2026-01-01T00:00:00Z"}, **k)
+clean = {"schema": 1, "habits": [habit('cyc', 'Cycling', workout=True), habit('read', 'Reading', icon='📖', track='count', goal=20, unit='pages & notes'), habit('old', 'Old habit', archived=True)],
+         "log": {"cyc": {D(i): True for i in range(1, 30, 2)}, "read": {D(i): 25 for i in range(0, 30, 3)}}, "notes": {"cyc": {D(1): 'Windy & cold <3'}},
+         "metrics": {"cyc": {D(i): {"dist": 20, "min": 60, "rpe": 6, "w": 150} for i in range(1, 30, 2)}},
+         "entries": [{"id": "e%d" % i, "date": D(i), "text": "Felt good & strong. Rode 20 miles <fast>.", "mood": 1 + i % 5, "prompt": "What mattered most today?"} for i in range(12)],
+         "decisions": [{"id": "d1", "date": D(40), "title": "Buy a trainer", "prediction": "I'll ride more", "conf": 70, "context": "", "reviewOn": D(1), "outcome": None},
+                       {"id": "d2", "date": D(60), "title": "New saddle", "prediction": "Less pain", "conf": 60, "context": "", "reviewOn": D(10), "outcome": "yes", "reviewedOn": D(9), "reflection": "Worth it"}],
+         "experiments": [{"id": "x1", "name": "No coffee after noon", "change": "", "outcome": "mood", "design": "random", "start": D(20), "days": 28, "seed": "abcdef0123456789"}],
+         "weights": {D(i): 180 - i * 0.1 for i in range(40)}, "dayRatings": {D(i): 1 + i % 5 for i in range(20)}, "ui": {"view": "today"}, "gam": {},
+         "settings": {"celebrate": False, "goalMin": 300, "goalDist": 60, "goalWeight": 170}, "coach": {"code": CODE, "habitId": "cyc"}}
+hostile = json.loads(json.dumps(clean))
+hostile["habits"] = [habit('cyc', H, unit=H, workout=True, icon=H[:16]), habit('toString', 'constructor', icon='constructor', track='count', goal=3, unit=H),
+                     habit('read', '__proto__', icon='toString'), habit('old', H, archived=True), habit('__proto__', 'old session', track='session'), habit('h9', 'Run', icon='ZZPWN')]
+hostile["log"].update({"toString": {D(1): 2}, "__proto__": {"ZZPWN": {"dist": 1, "note": ["Run", '<b class="canary">polluted</b>']}, "hasOwnProperty": {"note": "x"}}})
+hostile["metrics"]["__proto__"] = {}
+hostile["notes"] = {"cyc": {D(1): H, D(3): H}}   # no own "__proto__" here: the pollution attempt in "log" needs notes to lack one
+hostile["entries"] = [{"id": "e1", "date": D(1), "text": H + " constructor __proto__ toString hasOwnProperty valueOf constructor", "mood": 3, "prompt": H},
+                      {"id": "e2", "date": D(2), "text": "x", "mood": 2, "prompt": "constructor"}, {"id": "e3", "date": D(3), "text": "y", "mood": 0, "prompt": "__proto__"}]
+for d in hostile["decisions"]: d.update(title=H, prediction=H, context=H, reflection=H)
+hostile["experiments"][0].update(name=H, change=H)
+hostile["ui"] = {"view": "today", "collapsed": [H, "__proto__"]}
+hostile["spell"] = {"words": [H, "ok"], "slips": [["teh", H[:60]]]}
+hostile["coach"].update(sum={"v": 1, "demo": False, "tw": {"title": H}, "week": {"text": H}}, held={D(2): {"dist": 1, "min": 1, "ids": [H]}})

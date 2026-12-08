@@ -7,7 +7,7 @@ res=[]; ok=lambda n,c,x='': res.append(('PASS' if c else 'FAIL')+'  '+n+(('  ['+
 board={"schema":1,"habits":[{"id":"cyc","name":"Cycling","icon":"🚴","color":"#2f6fed","schedule":{"type":"daily"},"track":"check","goal":1,"unit":"","workout":True,"archived":False,"createdAt":"2026-01-01T00:00:00Z"},
   {"id":"read","name":"Reading","icon":"📖","color":"#f5a623","schedule":{"type":"daily"},"track":"check","goal":1,"unit":"","workout":False,"archived":False,"createdAt":"2026-01-01T00:00:00Z"}],
   "log":{"read":{D(1):True,D(2):True}},"notes":{},"metrics":{},"entries":[],"ui":{"view":"today"},"gam":{},"settings":{"celebrate":False},
-  "coach":{"code":"good-code-123","habitId":"cyc","hard":{D(5):1}}}
+  "coach":{"code":"good-code-123-abcdefghij","habitId":"cyc","hard":{D(5):1}}}
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1000,'height':1600}); errs=[]; pg.on('console',lambda m: errs.append(m.text) if m.type=='error' else None)
     setmode('ok'); pg.goto('http://127.0.0.1:8770/host.html'); pg.evaluate("n=>localStorage.setItem('note',n)",json.dumps(board)); pg.reload(); pg.wait_for_timeout(2500)

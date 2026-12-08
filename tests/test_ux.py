@@ -5,7 +5,7 @@ from harness import S, finish, start_coach, stop_coach; t=dt.date.today(); D=lam
 res=[]; ok=lambda n,c,x='': res.append(('PASS' if c else 'FAIL')+'  '+n+(('  ['+str(x)+']') if x!='' else ''))
 board={"schema":1,"habits":[{"id":"cyc","name":"Cycling","icon":"🚴","color":"#2f6fed","schedule":{"type":"daily"},"track":"check","goal":1,"unit":"","workout":True,"archived":False,"createdAt":"2026-01-01T00:00:00Z"},
   {"id":"read","name":"Reading","icon":"📖","color":"#f5a623","schedule":{"type":"daily"},"track":"check","goal":1,"unit":"","workout":False,"archived":False,"createdAt":"2026-01-01T00:00:00Z"}],
-  "log":{"read":{D(40):True,D(1):True}},"notes":{},"metrics":{},"entries":[],"ui":{"view":"today"},"gam":{},"settings":{"celebrate":False,"goalMin":300},"coach":{"code":"good-code-123","habitId":"cyc"}}
+  "log":{"read":{D(40):True,D(1):True}},"notes":{},"metrics":{},"entries":[],"ui":{"view":"today"},"gam":{},"settings":{"celebrate":False,"goalMin":300},"coach":{"code":"good-code-123-abcdefghij","habitId":"cyc"}}
 with sync_playwright() as p:
     b=p.chromium.launch(); ctx=b.new_context(viewport={'width':1300,'height':1500}, permissions=['clipboard-read','clipboard-write']); pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.goto('http://127.0.0.1:8770/host.html'); pg.evaluate("n=>localStorage.setItem('note',n)",json.dumps(board)); pg.reload(); pg.wait_for_timeout(2500)
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     ok('backup reminder shows (40 days of history, never backed up)', card.count()==1 and 'No backup saved yet' in card.inner_text())
     fr.locator('.bk-card button:has-text("Copy backup")').click(); pg.wait_for_timeout(400)
     clip=pg.evaluate("navigator.clipboard.readText()")
-    ok('Copy backup: copies a restorable backup without the link code, records the date, card goes', '"habits"' in clip and 'good-code-123' not in clip and note().get('backup',{}).get('at')==t.isoformat() and fr.locator('.bk-card').count()==0)
+    ok('Copy backup: copies a restorable backup without the link code, records the date, card goes', '"habits"' in clip and 'good-code-123-abcdefghij' not in clip and note().get('backup',{}).get('at')==t.isoformat() and fr.locator('.bk-card').count()==0)
     # 5. collapsible cards + habits first
     coach=fr.locator('.cc-card'); coach.locator('.tcol').click(); pg.wait_for_timeout(600)
     ok('folding the coach card leaves just its title row', fr.locator('.cc-card.is-collapsed').count()==1 and not fr.locator('.cc-card .cc-workout').is_visible())

@@ -18,10 +18,10 @@ with sync_playwright() as p:
     note=lambda: json.loads(pg.evaluate("localStorage.getItem('note')"))
     setmode('ok'); open(S+'/coach2.log','w').close()
     # link + choose habit
-    fr().locator('#settingsBtn').click(); fr().locator('.coachsec input[type=password]').fill('good-code-123'); fr().locator('.coachsec button:has-text("Save code")').click(); pg.wait_for_timeout(800)
+    fr().locator('#settingsBtn').click(); fr().locator('.coachsec input[type=password]').fill('good-code-123-abcdefghij'); fr().locator('.coachsec button:has-text("Save code")').click(); pg.wait_for_timeout(800)
     fr().locator('.coachsec select').select_option('cyc'); pg.wait_for_timeout(1000)
     n=note(); m=n['metrics']['cyc']
-    ok('code stored in the note',n.get('coach',{}).get('code')=='good-code-123')
+    ok('code stored in the note',n.get('coach',{}).get('code')=='good-code-123-abcdefghij')
     ok('two rides on one day summed (40 km → 24.85 mi, 90 min, power from the ride that had it)', m.get(D(1))=={'dist':24.85,'min':90,'rpe':0,'w':150}, m.get(D(1)))
     ok('ride with numeric id logged (45.5 km, 90 min, 170 W)', m.get(D(2))=={'dist':28.27,'min':90,'rpe':0,'w':170}, m.get(D(2)))
     ok('day you entered yourself left alone', m.get(D(3))=={'dist':12,'min':40,'rpe':6}, m.get(D(3)))
@@ -60,7 +60,7 @@ with sync_playwright() as p:
     setmode('401'); pg.reload(); pg.wait_for_timeout(2200); card=fr().locator('.cc-card').inner_text()
     ok('wrong code: clear message', 'link code doesn’t match' in card, card.split('\n')[1])
     open(S+'/coach2.log','w').close(); pg.reload(); pg.wait_for_timeout(2200)
-    ok('wrong code: no more automatic attempts', not [l for l in coachlog() if l.startswith('REQ GET')], coachlog())
+    ok('wrong code: one automatic attempt per opening, none repeated', len([l for l in coachlog() if l.startswith('REQ GET')])==1, coachlog())
     setmode('ok'); fr().locator('.cc-card button:has-text("Sync")').click(); pg.wait_for_timeout(900)
     ok('tapping Sync after fixing clears the warning', 'Couldn’t verify' not in fr().locator('.cc-card').inner_text())
     # demo + unreadable feeds
@@ -75,9 +75,9 @@ with sync_playwright() as p:
     ok('recovery numbers not stored (release B, off by default)', 'hrv' not in json.dumps(note()))
     # turn off: code gone from note and from undo
     fr().locator('#settingsBtn').click(); fr().locator('.coachsec button:has-text("Turn off link")').click(); fr().locator('.overlay:last-child button:has-text("Turn off")').click(); pg.wait_for_timeout(400)
-    ok('turn off: code + plan removed from the note, logged rides kept', 'good-code-123' not in json.dumps(note()) and 'sum' not in note().get('coach',{}) and D(1) in note()['metrics']['cyc'])
+    ok('turn off: code + plan removed from the note, logged rides kept', 'good-code-123-abcdefghij' not in json.dumps(note()) and 'sum' not in note().get('coach',{}) and D(1) in note()['metrics']['cyc'])
     fr().locator('.overlay:last-child .modal-head button.iconbtn').last.click(); pg.keyboard.press('Control+z'); pg.wait_for_timeout(300)
-    ok('Undo cannot bring the code back', 'good-code-123' not in json.dumps(note()))
+    ok('Undo cannot bring the code back', 'good-code-123-abcdefghij' not in json.dumps(note()))
     hosts=sorted(set(re.match(r'https?://[^/]+',u).group(0) for u in reqs))
     ok('only hosts contacted: the page, the host page, 127.0.0.1:8765', hosts==['http://127.0.0.1:8765','http://127.0.0.1:8768','http://127.0.0.1:8770'], hosts)
     ok('no unexpected console errors', not [e for e in errs if 'Failed to load resource' not in e and 'ERR_CONNECTION_REFUSED' not in e], [e for e in errs if 'Failed to load resource' not in e][:3])

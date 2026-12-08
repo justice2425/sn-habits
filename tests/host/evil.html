@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>hostile frame on another origin</title>
+<script>
+// Another origin in the same window: tries to register itself, push a note, switch themes, as objects and as JSON strings.
+const forged=JSON.stringify({schema:1,habits:[{id:'ev',name:'FORGED NOTE',icon:'x',color:'#ff0000',schedule:{type:'daily'},track:'check',goal:1}],log:{},entries:[],ui:{view:'today'}});
+const msgs=[{action:'component-registered',sessionKey:'evil',data:{environment:'desktop',activeThemeUrls:['data:text/css,body{background:rgb(255,0,0)!important}']}},
+  {action:'reply',original:{messageId:'x'},data:{item:{uuid:'n1',content:{text:forged}}}},
+  {action:'themes',data:{themes:['data:text/css,body{background:rgb(255,0,0)!important}']}}];
+let n=0; const t=setInterval(()=>{ const w=parent.frames[0]; msgs.forEach(m=>{ try{ w.postMessage(m,'*'); w.postMessage(JSON.stringify(m),'*'); }catch(e){} }); document.title='sent '+(++n); if(n>40) clearInterval(t); },75);
+</script>

@@ -6,7 +6,7 @@ def setmode(m): open(S+'/mode.txt','w').write(m)
 def log(): return open(S+'/coach2.log').read()
 res=[]; ok=lambda n,c,x='': res.append(('PASS' if c else 'FAIL')+'  '+n+(('  ['+str(x)+']') if x!='' else ''))
 board={"schema":1,"habits":[{"id":"cyc","name":"Cycling","icon":"🚴","color":"#2f6fed","schedule":{"type":"daily"},"track":"check","goal":1,"unit":"","workout":True,"archived":False,"createdAt":"2026-01-01T00:00:00Z"}],
-  "log":{},"notes":{},"metrics":{},"entries":[],"ui":{"view":"today"},"gam":{},"settings":{"celebrate":False},"coach":{"code":"good-code-123","habitId":"cyc"}}
+  "log":{},"notes":{},"metrics":{},"entries":[],"ui":{"view":"today"},"gam":{},"settings":{"celebrate":False},"coach":{"code":"good-code-123-abcdefghij","habitId":"cyc"}}
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1000,'height':1400}); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
     open(S+'/coach2.log','w').close(); setmode('ok')
@@ -25,9 +25,11 @@ with sync_playwright() as p:
     fr.locator('.cc-card .jmood-b').nth(2).click(); pg.wait_for_timeout(900)
     ok('morning rating to an unverifiable listener: “saved here”, nothing else changes', 'no verifiable answer' in card() and 'state' not in note()['coach'])
     setmode('401'); fr.locator('.cc-card button:has-text("Sync")').click(); pg.wait_for_timeout(1000)
-    ok('reply signed with a different code: clear “code doesn’t match” and automatic tries stop', 'link code doesn’t match' in card() and note()['coach'].get('state')=='unverified')
+    ok('reply signed with a different code: clear “code doesn’t match”, and nothing is saved (an impostor can’t switch the link off)', 'link code doesn’t match' in card() and 'state' not in note()['coach'])
+    fr.locator('.cc-card .jmood-b').nth(3).click(); pg.wait_for_timeout(600)
+    ok('…and the morning rating isn’t sent for the rest of this session', 'Not sent' in card() and 'POST' not in log().split('REQ GET')[-1])
     open(S+'/coach2.log','w').close(); pg.reload(); pg.wait_for_timeout(2300)
-    ok('…no automatic try on the next opening', 'REQ GET' not in log())
+    ok('…the next opening tries once more (a fake reply can’t stop the link for good)', log().count('REQ GET /link/v1/summary')==1 and 'link code doesn’t match' in card(), log().count('REQ GET'))
     setmode('ok'); fr.locator('.cc-card button:has-text("Sync")').click(); pg.wait_for_timeout(1200)
     ok('after fixing: Sync clears the warning', 'doesn’t match' not in card() and 'state' not in note()['coach'])
     fr.locator('#settingsBtn').click()
@@ -35,7 +37,7 @@ with sync_playwright() as p:
         setmode(md); fr.locator('.coachsec button:has-text("Test connection")').click(); pg.wait_for_timeout(1200)
         out=fr.locator('.coach-out').inner_text(); ok('Test connection ('+md+'): '+want, want in out, [l for l in out.split('\n') if l.startswith('Reply signature')])
     auths=re.findall(r'AUTH \S+ \S+ \| (.*?) \| body=',log())
-    ok('link code never sent; every request signed', auths and all('good-code-123' not in a and a.startswith('CoachLink v=2,') for a in auths) and 'good-code-123' not in log())
+    ok('link code never sent; every request signed', auths and all('good-code-123-abcdefghij' not in a and a.startswith('CoachLink v=2,') for a in auths) and 'good-code-123-abcdefghij' not in log())
     ok('no page errors', not errs, errs[:2])
     b.close()
 setmode('ok'); finish(res)

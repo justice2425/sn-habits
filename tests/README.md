@@ -19,6 +19,11 @@ GitHub runs them automatically on every change (the **tests** job in `.github/wo
 | `test_security` | Built-in names as ride ids, 8 MB replies, oversized imports, spreadsheet formulas in the CSV export |
 | `test_sandbox` | A sandboxed frame like Standard Notes desktop: `Origin: null`, exports fall back to Copy, theme rules |
 | `test_ux` | Toolbar More menu, backup reminder, folding Today cards, habits-first setting |
+| `test_static` | No browser: the security policy exactly, every network/navigation API, every place HTML is written (constant, escaped or a vetted builder), pinned builders and spell checker, workflow basics |
+| `test_inject` | Markup, script and built-in property names in every field and a `__proto__` pollution attempt, on 24 screens and dialogs: nothing runs, no markup, no prototype change, no navigation; unreadable notes are never saved over |
+| `test_linkfuzz` | Replies signed for another nonce/status/body, unsigned, oversized or a 429 signed as a 200 are ignored; a signed hostile feed is cut to known fields; short link codes are never used |
+| `test_imports` | A genuine backup restores exactly; hostile backups and Garmin/weight CSVs run nothing and damage nothing; the link code never appears in exports or on screen |
+| `test_messaging` | A frame from another origin can’t register, push a note or change the theme; forged host replies are ignored; an unregistered embed gets nothing |
 | `test_spell` | Journal spelling and light grammar check: prepared only when used, steps through issues in order, each grammar rule, your dictionary and slips, Escape and F7, no network use |
 
 ## Running them yourself
@@ -31,3 +36,5 @@ python tests/run_all.py signed     # just one suite
 ```
 
 Ports 8765, 8768 and 8770 must be free, so quit Cycling Coach first (it uses 8765). Node.js is needed for one check.
+
+`mutation_check.py` (not run by the release) removes one protection at a time from a scratch copy and reports any removal no check catches: `python tests/mutation_check.py` (about 25 minutes).
