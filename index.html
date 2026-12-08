@@ -16,7 +16,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BQpSdL1dt4FsvCidtmxk/P1h+kkl4I/oF/PQOn+tmF4='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob:; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mpetwB2KNH0t1xS01gbYmJw6Kbg3R70LgaOtfWj/zsc='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob:; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Habits</title>
@@ -598,6 +598,16 @@
   .cc-face { display:inline-flex; width:28px; height:28px; }
   .cc-face svg { width:100%; height:100%; }
   .cc-ratedtxt { font-size:13px; }
+  #viewSeg { flex-wrap:nowrap; }
+  #viewSeg .seg-more { border-left:1px solid var(--border); white-space:nowrap; }
+  .tcol { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; padding:0; margin-right:4px; border:none; background:transparent; color:var(--muted); flex:0 0 auto; }
+  .tcol:hover { color:var(--fg); }
+  .tcol svg { transition:transform .15s ease; }
+  .is-collapsed .tcol svg { transform:rotate(-90deg); }
+  .tgcard.is-collapsed { padding-bottom:8px; }
+  .tgcard.is-collapsed > :not(.tg-top) { display:none !important; }
+  .tg-top { align-items:center; }
+  .tg-top > span:first-of-type { flex:1; }
   .coach-out { white-space:pre-wrap; overflow-wrap:anywhere; font-family:ui-monospace,Menlo,monospace; font-size:12px; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:8px; margin-top:8px; }
 </style>
 </head>
@@ -1045,6 +1055,7 @@ const App = (function () {
         reviewOn:goodDate(x.reviewOn)?x.reviewOn:x.date, outcome,
         reviewedOn:outcome?(goodDate(x.reviewedOn)?x.reviewedOn:x.date):null,
         reflection:(typeof x.reflection==='string'?x.reflection:'').slice(0,100000) }; });
+    { const bk=cObj(d.backup); if(bk){ const o={}; if(goodDate(bk.at)) o.at=bk.at; if(goodDate(bk.snooze)) o.snooze=bk.snooze; if(Object.keys(o).length) d.backup=o; else delete d.backup; } else delete d.backup; }
     // Cycling Coach link: only a well-formed code is kept
     { const tc=tidyCoach(d.coach); if(tc) d.coach=tc; else delete d.coach; }
     { const f=pickDateMap(d.feel,v=>{ const n=Number(v); return (Number.isInteger(n)&&n>=1&&n<=5)?n:undefined; }); if(f) d.feel=f; else delete d.feel; }
@@ -1431,7 +1442,7 @@ const App = (function () {
   function render(){
     if(!data) return;
     if(['grid','month','year'].includes(data.ui.view)){ data.ui.calZoom=data.ui.view; data.ui.view='calendar'; }
-    document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('active', b.dataset.view===data.ui.view));
+    document.querySelectorAll('#viewSeg button[data-view]').forEach(b=>b.classList.toggle('active', b.dataset.view===data.ui.view)); layoutTabs();
     const at=document.querySelector('#viewSeg .active'); if(at&&matchMedia('(max-width:600px)').matches) at.scrollIntoView({block:'nearest',inline:'nearest'}); segFade();
     const ub=$('#undoBtn'); if(ub){ ub.disabled=!undoStack.length; ub.style.opacity=undoStack.length?'1':'.4'; }
     const today=todayStr(); const act=data.habits.filter(h=>!h.archived);
@@ -1496,12 +1507,14 @@ const App = (function () {
     }
     // gamification: level + XP bar, with a brief +XP flash when it grows
     const xpNow=totalXP(); const gain=(lastXPSeen!=null && xpNow>lastXPSeen) ? (xpNow-lastXPSeen) : 0; lastXPSeen=xpNow;
-    const lb=levelBar(); if(gain>0) lb.appendChild(el('span','lv-gain','+'+gain+' XP')); wrap.appendChild(lb);
-    const ccd=coachCard(); if(ccd) wrap.appendChild(ccd);
-    const tgc=trainingGoalCard(); if(tgc) wrap.appendChild(tgc);
-    const dcc=decisionDueCard(); if(dcc) wrap.appendChild(dcc);
-    wrap.appendChild(checkinCard());
-    wrap.appendChild(poemCard());
+    const cards=el('div','today-cards'); wrap.appendChild(cards);
+    const lb=levelBar(); if(gain>0) lb.appendChild(el('span','lv-gain','+'+gain+' XP')); cards.appendChild(lb);
+    const bkc=backupCard(); if(bkc) cards.appendChild(bkc);
+    const ccd=coachCard(); if(ccd) cards.appendChild(collapsible('coach',ccd));
+    const tgc=trainingGoalCard(); if(tgc) cards.appendChild(collapsible('goal',tgc));
+    const dcc=decisionDueCard(); if(dcc) cards.appendChild(collapsible('decisions',dcc));
+    cards.appendChild(collapsible('checkin',checkinCard()));
+    cards.appendChild(poemCard());
     const dueToday=act.filter(h=>!h.auto&&scheduledOn(h,today)&&!isSkipped(h,today));
     const doneToday=dueToday.filter(h=>isDoneOn(h,today));
     if(dueToday.length) wrap.appendChild(progressRing(doneToday.length,dueToday.length));
@@ -1564,8 +1577,20 @@ const App = (function () {
         pill.title='Log distance / time / RPE for today'; pill.onclick=(e)=>{ e.stopPropagation(); openDay(h.id,today); };
         wrap.appendChild(pill); }
     });
+    if(data.ui&&data.ui.habitsFirst===true) wrap.appendChild(cards);   // setting: habits above the cards
     return wrap;
   }
+  // A Today card that folds down to its title row. Which cards are folded is remembered in the note.
+  const CHEVRON='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function collapsible(key,card){
+    const top=card.querySelector('.tg-top'); if(!top) return card;
+    const folded=Array.isArray(data.ui.collapsed)&&data.ui.collapsed.includes(key);
+    if(folded) card.classList.add('is-collapsed');
+    const b=el('button','tcol',CHEVRON); b.type='button'; b.setAttribute('aria-expanded',String(!folded));
+    const name=(top.textContent||'card').trim().slice(0,60); b.setAttribute('aria-label',(folded?'Show ':'Fold ')+name); b.title=folded?'Show':'Fold';
+    b.onclick=(e)=>{ e.stopPropagation(); const list=Array.isArray(data.ui.collapsed)?data.ui.collapsed.filter(k=>typeof k==='string'):[];
+      data.ui.collapsed=folded?list.filter(k=>k!==key):list.concat(key); saveOut(); render(); };
+    top.insertBefore(b,top.firstChild); return card; }
 
   /* ---- Calendar: one view, three zoom levels (was Grid / Month / Year) ---- */
   function renderCalendar(){
@@ -2354,7 +2379,7 @@ const App = (function () {
 
   /* ---- wiring ---- */
   function wire(){
-    document.querySelectorAll('#viewSeg button').forEach(b=>{ b.onclick=()=>{ data.ui.view=b.dataset.view; saveOut(); render(); }; });
+    document.querySelectorAll('#viewSeg button[data-view]').forEach(b=>{ b.onclick=()=>{ data.ui.view=b.dataset.view; saveOut(); render(); }; });
     $('#addBtn').onclick=()=>{ const h={ id:id(), name:'New habit', icon:ICONS[Math.floor(Math.random()*ICONS.length)], color:COLORS[data.habits.length%COLORS.length], schedule:{type:'daily'}, track:'check', goal:1, unit:'', workout:false, archived:false, createdAt:new Date().toISOString() };
       data.habits.push(h); persist(); render(); openEditor(h.id); };
     $('#undoBtn').onclick=undo;
@@ -2413,14 +2438,39 @@ const App = (function () {
     return rows.map(r=>r.map(csvCell).join(',')).join('\n');
   }
   function tryDownload(name,text,mime){ try{ const a=document.createElement('a'); a.href='data:'+(mime||'text/plain')+';charset=utf-8,'+encodeURIComponent(text); a.download=name; document.body.appendChild(a); a.click(); a.remove(); return true; }catch(e){ return false; } }
-  function exportBlock(label,getText,filename,mime){
+  // Standard Notes desktop runs Habits in a sandboxed frame (opaque origin), where downloads are blocked without any error.
+  const SANDBOXED=String(self.origin)==='null';
+  // Backup reminder: everything lives in one note, so nudge once a month. Only dates are stored.
+  function markBackedUp(){ data.backup={ at:todayStr() }; saveOut(); }
+  function backupCard(){
+    const today=todayStr(), b=data.backup||{};
+    if(b.snooze&&b.snooze>today) return null;
+    if(b.at&&daysBetweenISO(b.at,today)<30) return null;
+    if(historyDays()<14) return null;                       // nothing much to lose yet
+    const card=el('div','tgcard bk-card'); const top=el('div','tg-top');
+    top.appendChild(tx('span',null,'Back up your Habits note')); card.appendChild(top);
+    card.appendChild(tx('div','cc-line',(b.at?('Last backup: '+daysBetweenISO(b.at,today)+' days ago.'):'No backup saved yet.')+' All your history lives in this one note. Copy a backup and paste it into a new note or a text file.'));
+    const row=el('div'); row.style.cssText='display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;';
+    const cp=el('button','primary','Copy backup'); cp.type='button'; const msg=el('span','small');
+    cp.onclick=()=>copyText(JSON.stringify(dataWithoutSecrets()),okd=>{ if(okd){ markBackedUp(); render(); } else { msg.textContent='Couldn’t copy here. Use Settings → Full backup instead.'; } });
+    const later=el('button','ghost','Remind me in a month'); later.type='button'; later.onclick=()=>{ data.backup=Object.assign({},b,{ snooze:addDays(today,30) }); saveOut(); render(); };
+    row.appendChild(cp); row.appendChild(later); row.appendChild(msg); card.appendChild(row);
+    return card; }
+  function exportBlock(label,getText,filename,mime,onDone){
     const box=el('div','field'); box.appendChild(el('label',null,label));
     const row=el('div'); row.style.cssText='display:flex; gap:8px; flex-wrap:wrap; align-items:center;';
-    const dl=el('button','ghost','⤓ Download'); const cp=el('button','ghost','Copy'); const msg=el('span','small');
+    const dl=el('button','ghost','Download'); const cp=el('button',SANDBOXED?'primary':'ghost','Copy'); const msg=el('span','small');
+    const done=()=>{ if(onDone) onDone(); };
     const pv=el('textarea'); pv.readOnly=true; pv.style.cssText='width:100%; min-height:120px; margin-top:6px; display:none; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:8px; font-family:ui-monospace,Menlo,monospace; font-size:12px;';
-    dl.onclick=()=>{ if(!tryDownload(filename,getText(),mime)){ pv.value=getText(); pv.style.display=''; pv.focus(); pv.select(); msg.textContent='If nothing downloaded, copy from the box.'; } };
-    cp.onclick=()=>{ copyText(getText(),okd=>{ if(okd){ msg.textContent='Copied ✓'; setTimeout(()=>msg.textContent='',2500); } else { pv.value=getText(); pv.style.display=''; pv.focus(); pv.select(); } }); };
-    row.appendChild(dl); row.appendChild(cp); row.appendChild(msg); box.appendChild(row); box.appendChild(pv); return box;
+    const showText=(note)=>{ pv.value=getText(); pv.style.display=''; pv.focus(); pv.select(); msg.textContent=note; };
+    dl.onclick=()=>{ const okd=tryDownload(filename,getText(),mime);
+      // In the sandbox a blocked download looks like success, so also show the text to copy by hand.
+      if(!okd||SANDBOXED) showText(SANDBOXED?'If no file appeared, copy the selected text below (⌘C / Ctrl+C).':'If nothing downloaded, copy from the box.'); else done(); };
+    cp.onclick=()=>{ copyText(getText(),okd=>{ if(okd){ msg.textContent='Copied ✓ Paste it into a new note or a text file to keep it.'; done(); setTimeout(()=>msg.textContent='',4000); } else showText('Copy the selected text below (⌘C / Ctrl+C).'); }); };
+    pv.addEventListener('copy',done);
+    row.appendChild(cp); row.appendChild(dl); row.appendChild(msg); box.appendChild(row);
+    if(SANDBOXED) box.appendChild(tx('div','small','In the Standard Notes desktop app, downloads are blocked. Use Copy, then paste into a new note (encrypted and synced) or a text file.'));
+    box.appendChild(pv); return box;
   }
   function restoreFromText(text){ let p=null; try{ p=JSON.parse(text); }catch(e){ uiInfo('That file isn’t valid JSON.'); return; }
     if(!p||!Array.isArray(p.habits)){ uiInfo('That doesn’t look like a Habits backup.'); return; }
@@ -2921,10 +2971,12 @@ const App = (function () {
     const selField=(label,opts,val,on)=>{ const f=el('div','field'); f.appendChild(el('label',null,label)); const sel=el('select'); opts.forEach(o=>{ const op=el('option'); op.value=o[0]; op.textContent=o[1]; sel.appendChild(op); }); sel.value=val; sel.onchange=()=>{ on(sel.value); persist(); render(); }; f.appendChild(sel); return f; };
     body.appendChild(selField('Distance unit',[['mi','Miles'],['km','Kilometers']],st.unit,v=>{ data.settings.unit=v; }));
     body.appendChild(selField('Week starts on',[['1','Monday'],['0','Sunday']],String(st.weekStart),v=>{ data.settings.weekStart=v==='0'?0:1; }));
+    { const hf=el('label','opt-check'); hf.style.cssText='display:flex; align-items:center; gap:8px; margin:6px 0;'; const hb=el('input'); hb.type='checkbox'; hb.checked=data.ui.habitsFirst===true; hb.style.cssText='width:auto;margin:0;';
+      hb.onchange=()=>{ data.ui.habitsFirst=hb.checked; saveOut(); render(); }; hf.appendChild(hb); hf.appendChild(document.createTextNode(' Show habits above the cards on Today')); body.appendChild(hf); }
     const cf=el('label','opt-check'); cf.style.cssText='display:flex; align-items:center; gap:8px; margin:6px 0;'; const cb=el('input'); cb.type='checkbox'; cb.checked=st.celebrate!==false; cb.style.cssText='width:auto;margin:0;'; cb.onchange=()=>{ data.settings.celebrate=cb.checked; persist(); }; cf.appendChild(cb); cf.appendChild(document.createTextNode(' Show celebration pop-ups (streaks, levels, badges)')); body.appendChild(cf);
     body.appendChild(coachSection());
     body.appendChild(el('div','small','Everything below stays on this device until you save or paste it somewhere yourself.'));
-    body.appendChild(exportBlock('Full backup (JSON) — restore-able', ()=>JSON.stringify(dataWithoutSecrets()), 'habits-backup-'+todayStr()+'.json','application/json'));
+    body.appendChild(exportBlock('Full backup (JSON) — restore-able', ()=>JSON.stringify(dataWithoutSecrets()), 'habits-backup-'+todayStr()+'.json','application/json', markBackedUp));
     body.appendChild(exportBlock('Spreadsheet (CSV)', buildCSV, 'habits-'+todayStr()+'.csv','text/csv'));
     // Restore
     const rf=el('div','field'); rf.appendChild(el('label',null,'Restore from a JSON backup'));
@@ -3618,6 +3670,27 @@ const App = (function () {
     return card; }
 
   // Phones: move the date line up beside the toolbar buttons and fade the tab strip's edges when there are more tabs to scroll to.
+  // Desktop widths: tabs that don't fit on the toolbar row go into a More menu (the active tab always stays visible).
+  // Phones keep the single scrolling row of tabs.
+  function layoutTabs(){
+    const seg=document.getElementById('viewSeg'), tb=document.querySelector('.toolbar'); if(!seg||!tb) return;
+    const tabs=Array.from(seg.querySelectorAll('button[data-view]')); tabs.forEach(b=>{ b.style.display=''; });
+    let more=document.getElementById('moreTab');
+    if(matchMedia('(max-width:600px)').matches){ if(more) more.style.display='none'; return; }
+    if(!more){ more=el('button','seg-more','More'); more.id='moreTab'; more.type='button'; more.setAttribute('aria-haspopup','menu'); seg.appendChild(more); }
+    more.style.display='none';
+    const cs=getComputedStyle(tb), gap=parseFloat(cs.columnGap)||8;
+    const others=Array.from(tb.children).filter(c=>c!==seg&&!c.classList.contains('grow')&&c.offsetParent!==null);
+    const avail=tb.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-others.reduce((a,c)=>a+c.getBoundingClientRect().width+gap,0)-4;
+    const widths=tabs.map(b=>b.getBoundingClientRect().width);
+    if(widths.reduce((a,w)=>a+w,0)<=avail) return;
+    more.style.display=''; let used=more.getBoundingClientRect().width; const active=tabs.find(b=>b.classList.contains('active')); const keep=new Set();
+    if(active){ keep.add(active); used+=active.getBoundingClientRect().width; }
+    tabs.forEach((b,i)=>{ if(b!==active&&used+widths[i]<=avail){ keep.add(b); used+=widths[i]; } });
+    const hidden=tabs.filter(b=>!keep.has(b)); hidden.forEach(b=>{ b.style.display='none'; });
+    more.textContent='More ('+hidden.length+')'; more.title='More views: '+hidden.map(b=>b.textContent).join(', ');
+    more.onclick=(e)=>{ e.stopPropagation(); rowMenu(more,hidden.map(b=>({ label:b.textContent, onClick:()=>{ data.ui.view=b.dataset.view; saveOut(); render(); } }))); };
+  }
   function segFade(){ const s=document.getElementById('viewSeg'); if(!s) return; s.classList.toggle('more-r', s.scrollLeft+s.clientWidth<s.scrollWidth-2); s.classList.toggle('more-l', s.scrollLeft>2); }
   function fitHeader(){ const tb=document.querySelector('.toolbar'), sh=document.getElementById('subhead'); if(!tb||!sh) return; const narrow=matchMedia('(max-width:600px)').matches;
     if(narrow&&sh.parentNode!==tb) tb.insertBefore(sh,tb.querySelector('.grow')); else if(!narrow&&sh.parentNode===tb) tb.parentNode.insertBefore(sh,tb.nextSibling);
@@ -3634,7 +3707,7 @@ const App = (function () {
   }
 
   return { start(){ const bf=document.getElementById('bootFail'); if(bf) bf.remove(); wire();
-      const vs=document.getElementById('viewSeg'); if(vs) vs.addEventListener('scroll',segFade,{passive:true}); window.addEventListener('resize',segFade);
+      const vs=document.getElementById('viewSeg'); if(vs) vs.addEventListener('scroll',segFade,{passive:true}); window.addEventListener('resize',()=>{ segFade(); layoutTabs(); });
       const mq=matchMedia('(max-width:600px)'); if(mq.addEventListener) mq.addEventListener('change',fitHeader); fitHeader(); SNBridge.init({ debounceSave:250, onNote:(text)=>{ standalone=false; load(text); }, onStandalone:()=>{ standalone=true; load(''); } }); },
     _test:{ dataWithoutSecrets, poemFor, poemOrder, POEMS, POEM_AUTHORS, poemPrompt, goalProjection, wvAggregate, timeTicks, parseWeightCSV, weightTrend, weeklyRate, expOn, experimentResults, expResultText, yearStats, yearText, moodByDay, bootstrapCI, brier, calibrationBands, dueDecisions, addMonths, migrate, combinedRate, weeklyRates, dowRates, habitMomentum, coOccur, bestPairing, skipCount, journalStats, historyDays, buildAIExport, currentStreak, longestStreak, completionRate, addDays, todayStr,
       totalXP, levelInfo, totalCompletions, perfectDaysAllTime, earnedAchievements, ensureGamSeed, ACHIEVEMENTS,
