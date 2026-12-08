@@ -16,7 +16,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mpetwB2KNH0t1xS01gbYmJw6Kbg3R70LgaOtfWj/zsc='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob:; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8DHpD4rj3r/7vI867EBoupGfqhaLs8AUQbf8x5C9Nbw='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob:; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Habits</title>
@@ -608,6 +608,8 @@
   .tgcard.is-collapsed > :not(.tg-top) { display:none !important; }
   .tg-top { align-items:center; }
   .tg-top > span:first-of-type { flex:1; }
+  .ico { vertical-align:-2px; }
+  .streak .ico { vertical-align:-1px; margin-right:1px; }
   .coach-out { white-space:pre-wrap; overflow-wrap:anywhere; font-family:ui-monospace,Menlo,monospace; font-size:12px; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:8px; margin-top:8px; }
 </style>
 </head>
@@ -629,7 +631,7 @@
     <span class="grow"></span>
     <button class="ghost" id="archBtn" style="display:none;">Archived</button>
     <button class="ghost" id="undoBtn" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo">↶<span class="lbl"> Undo</span></button>
-    <button class="ghost" id="settingsBtn" title="Settings, export & backup" aria-label="Settings">⚙</button>
+    <button class="ghost" id="settingsBtn" title="Settings, export & backup" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.6 7.6 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1 2-3.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
     <button class="ghost" id="addBtn">+ Habit</button>
   </div>
   <div class="subhead" id="subhead"></div>
@@ -1227,6 +1229,7 @@ const App = (function () {
   function noteFor(hid,iso){ return (data.notes[hid]||{})[iso]||''; }
 
   /* ---- Gamification: XP + levels + achievements (all derived from the log, so undo-safe) ---- */
+  const FLAME='<svg class="ico" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M8 1.5c.4 2.2 2.1 3.4 3.1 4.9 1 1.5 1.1 3.2.4 4.6A4 4 0 0 1 8 14.5 4 4 0 0 1 4.5 11c-.6-1.4-.3-2.9.6-4 .2 1 .8 1.7 1.5 2 .1-2.3.3-4.5 1.4-7.5z" fill="currentColor"/></svg>';   // streak icon, drawn so it shows even where emoji don't
   const XP_PER_DONE=10, XP_PER_PERFECT=25;
   const LEVEL_TITLES=['Seedling','Sprout','Steady','Consistent','Committed','Disciplined','Habitual','Ingrained','Relentless','Unshakeable','Master'];
   function totalCompletions(){ let n=0; data.habits.forEach(h=>{ n+=totalDone(h); }); return n; }
@@ -1519,7 +1522,7 @@ const App = (function () {
     const doneToday=dueToday.filter(h=>isDoneOn(h,today));
     if(dueToday.length) wrap.appendChild(progressRing(doneToday.length,dueToday.length));
     const risk=act.filter(atRisk);
-    if(risk.length){ wrap.appendChild(el('div','riskbanner','⚠️ '+risk.length+' streak'+(risk.length>1?'s':'')+' at risk today — do them to keep your run.')); }
+    if(risk.length){ wrap.appendChild(el('div','riskbanner',risk.length+' streak'+(risk.length>1?'s':'')+' at risk today — do them to keep your run.')); }
     act.forEach(h=>{
       if(h.auto){ wrap.appendChild(planRow(h)); wrap.appendChild(miniStrip(h)); return; }
       const row=el('div','hrow');
@@ -1529,7 +1532,7 @@ const App = (function () {
       const name=el('div','hname'); name.innerHTML=esc(h.name)+(scheduled?'':'<span class="rest">rest day</span>');
       main.appendChild(ic); main.appendChild(name); row.appendChild(main);
       const streak=currentStreak(h); const risky=atRisk(h);
-      const sb=el('span','streak'+(risky?' risk':''),'🔥 '+streak); sb.title=risky?'Do it today to keep your streak':'Current streak';
+      const sb=el('span','streak'+(risky?' risk':''),FLAME+' '+streak); sb.title=risky?'Do it today to keep your streak':'Current streak';
       if(streak>0) row.appendChild(sb);
       // Edit + Note/Rest tucked into one ⋯ menu so tapping the habit stays the obvious action.
       const hasNote=!!noteFor(h.id,today);
@@ -1537,14 +1540,14 @@ const App = (function () {
       mb.title='Edit, note or rest day'; mb.style.cssText='flex:0 0 auto; padding:3px 10px;'+(hasNote?' color:var(--accent);':'');
       mb.onclick=(e)=>{ e.stopPropagation(); rowMenu(mb,[
         { label:'✎ Edit habit', onClick:()=>openEditor(h.id) },
-        { label:(hasNote?'📝 Edit note':'📝 Add note'), onClick:()=>openDay(h.id,today) },
-        { label:(isSkipped(h,today)?'✓ Clear rest day':'💤 Mark rest day'), onClick:()=>{ if(isSkipped(h,today)) setLog(h,today,false); else setLog(h,today,'skip'); persist(); render(); } }
+        { label:(hasNote?'Edit note':'Add note'), onClick:()=>openDay(h.id,today) },
+        { label:(isSkipped(h,today)?'✓ Clear rest day':'Mark rest day'), onClick:()=>{ if(isSkipped(h,today)) setLog(h,today,false); else setLog(h,today,'skip'); persist(); render(); } }
       ]); }; row.appendChild(mb);
       const celebrateIf=(prev)=>{ const now=currentStreak(h); if(now>prev && MILESTONES.includes(now)) celebrate(h,now); };
       // Tap the habit name/icon to log it — the biggest target does the most common action.
       if(isSkipped(h,today)){
         main.title='Rest day — tap to change'; main.onclick=()=>openDay(h.id,today);
-        const rp=el('span','restpill on','💤 rest'); rp.title='Rest day — tap to change'; rp.onclick=(e)=>{ e.stopPropagation(); openDay(h.id,today); }; row.appendChild(rp);
+        const rp=el('span','restpill on','Rest day'); rp.title='Rest day — tap to change'; rp.onclick=(e)=>{ e.stopPropagation(); openDay(h.id,today); }; row.appendChild(rp);
       } else if(h.track==='count'){
         const v=(typeof logVal(h,today)==='number')?logVal(h,today):0;
         main.title='Tap to add one '+(h.unit||'')+' · use ✎ to edit';
@@ -1573,7 +1576,7 @@ const App = (function () {
         const pb=el('div','pbar','<span style="width:'+pct+'%; background:'+safeColor(h.color,'var(--accent)')+'"></span>'); wrap.appendChild(pb); }
       // workout habits: show/add distance·time·RPE for today
       if(h.workout && !isSkipped(h,today)){ const m=metricOf(h.id,today); const has=hasMetric(h.id,today);
-        const pill=el('button','wpill'+(has?' on':''), has ? ('🏋️ '+metricSummary(m,h)) : '🏋️ Add workout stats');
+        const pill=el('button','wpill'+(has?' on':''), has ? metricSummary(m,h) : 'Add workout stats');
         pill.title='Log distance / time / RPE for today'; pill.onclick=(e)=>{ e.stopPropagation(); openDay(h.id,today); };
         wrap.appendChild(pill); }
     });
@@ -1875,7 +1878,7 @@ const App = (function () {
         const mid=el('div','dp-mid'); const nm=el('div','dp-name'); nm.textContent=h.name;
         if(skip) nm.appendChild(el('span','dp-tag','rest')); else if(!sched) nm.appendChild(el('span','dp-tag','not scheduled'));
         mid.appendChild(nm);
-        const det=[]; const m=metricOf(h.id,cur); if(m) det.push('🏋️ '+metricSummary(m,h)); const nt=noteFor(h.id,cur); if(nt) det.push('📝 '+(nt.length>90?nt.slice(0,90)+'…':nt));
+        const det=[]; const m=metricOf(h.id,cur); if(m) det.push('Workout: '+metricSummary(m,h)); const nt=noteFor(h.id,cur); if(nt) det.push('Note: '+(nt.length>90?nt.slice(0,90)+'…':nt));
         if(det.length){ const dl=el('div','dp-det'); dl.textContent=det.join('   '); mid.appendChild(dl); }
         row.appendChild(mid);
         const more=el('button','ghost dp-more',(h.workout?'🏋️ ':'')+'Details'); more.title=h.workout?'Workout stats, note or rest day':'Note or rest day'; more.onclick=()=>openDay(h.id,cur); row.appendChild(more);
@@ -2224,7 +2227,7 @@ const App = (function () {
   // compact card on Today (only when a goal is set)
   function trainingGoalCard(){ const g=trainGoal(); if((!g.min&&!g.dist)||!workoutHabits().length) return null;
     const ws=startOfWeek(todayStr()); const v=weekVolume(ws); const card=el('div','tgcard');
-    const top=el('div','tg-top'); top.appendChild(el('span',null,'🎯 Training this week')); top.appendChild(el('span','small',esc(fmtRange(ws)))); card.appendChild(top);
+    const top=el('div','tg-top'); top.appendChild(el('span',null,'Training this week')); top.appendChild(el('span','small',esc(fmtRange(ws)))); card.appendChild(top);
     card.appendChild(goalBars(v,g)); card.title='Open Training'; card.onclick=()=>{ data.ui.view='training'; saveOut(); render(); };
     return card; }
   function openGoalEditor(){
@@ -2612,7 +2615,7 @@ const App = (function () {
     const ic=el('div','hicon'); ic.textContent=h.icon||'🎯'; ic.style.color=safeColor(h.color,'var(--fg)');
     const nm=el('div','hname'); nm.textContent=h.name; nm.appendChild(tx('span','rest','set by Cycling Coach after each day'));
     main.appendChild(ic); main.appendChild(nm); row.appendChild(main);
-    const st=currentStreak(h); if(st>0){ const sb=el('span','streak','🔥 '+st); sb.title='Days in a row following the plan'; row.appendChild(sb); }
+    const st=currentStreak(h); if(st>0){ const sb=el('span','streak',FLAME+' '+st); sb.title='Days in a row following the plan'; row.appendChild(sb); }
     const past=((coachPeek().sum||{}).past||[]).filter(p=>p.st!=null&&p.d<todayStr()); const last=past[past.length-1];
     if(last) row.appendChild(tx('span','restpill',(last.d===addDays(todayStr(),-1)?'Yesterday':shortDay(last.d))+': '+planStatusWord(last.st)));
     return row; }
@@ -3151,9 +3154,9 @@ const App = (function () {
     if(!past||past===last) return null; const days=daysBetweenISO(past.d,last.d); return days>=14?(last.t-past.t)/days*7:null; }
 
   function checkinCard(){ const today=todayStr(); const card=el('div','tgcard ci-card');
-    card.appendChild(el('div','tg-top','<span>☀️ Daily check-in</span>'));
+    card.appendChild(el('div','tg-top','<span>Daily check-in</span>'));
     // weight
-    const wrow=el('div','ci-row'); wrow.appendChild(el('span','ci-l','⚖️ Morning weight'));
+    const wrow=el('div','ci-row'); wrow.appendChild(el('span','ci-l','Morning weight'));
     const cur=weights()[today]; const wi=el('input','ci-w'); wi.type='number'; wi.step='0.1'; wi.min=String(LB_MIN); wi.max=String(LB_MAX);
     wi.inputMode='decimal'; wi.placeholder='lb'; wi.setAttribute('aria-label','Morning weight in pounds'); if(cur!=null) wi.value=fmtLb(cur);
     const note=el('span','ci-note'); note.setAttribute('role','status');
@@ -3172,7 +3175,7 @@ const App = (function () {
     if(!Object.keys(ratings()).length) card.appendChild(el('div','ci-note','Rate your whole day from 1 (very bad) to 5 (great), ideally each evening. It feeds your mood trends, personal experiments, Year in review and the AI export. Before noon, Habits also asks about yesterday if you missed it.'));
     // experiments running today: show today's assignment only (never future days)
     experiments().filter(x=>expStatus(x)==='running').forEach(x=>{ const a=expOn(x,today); if(a==null) return;
-      const row=el('div','ci-row'); const t=el('span','ci-exp'); const nm=el('strong'); nm.textContent='🧪 '+x.name+': '; t.appendChild(nm);
+      const row=el('div','ci-row'); const t=el('span','ci-exp'); const nm=el('strong'); nm.textContent=x.name+': '; t.appendChild(nm);
       t.appendChild(el('span',a?'ci-on':'ci-off',a?'ON today':'OFF today')); const ch=el('span','small'); ch.textContent=x.change?(' · '+(a?'Do: ':'Skip: ')+x.change):''; t.appendChild(ch); row.appendChild(t);
       const sk=!!x.skipped[today]; const b=el('button','ghost ci-link',sk?'Marked as not followed ↺':'Couldn’t follow today'); b.type='button';
       b.title='Days you couldn’t follow are left out of the results'; b.onclick=()=>{ const cur=experiments().find(z=>z.id===x.id); if(!cur) return; if(cur.skipped[today]) delete cur.skipped[today]; else cur.skipped[today]=1; persist(); render(); };
@@ -3645,7 +3648,7 @@ const App = (function () {
   }
   function decisionDueCard(){ const due=dueDecisions(); if(!due.length) return null;
     const card=el('div','tgcard dc-due'); const top=el('div','tg-top');
-    top.appendChild(el('span',null,'⚖️ '+due.length+' decision'+(due.length===1?' is':'s are')+' ready for review'));
+    top.appendChild(el('span',null,due.length+' decision'+(due.length===1?' is':'s are')+' ready for review'));
     const all=el('button','ghost','All decisions'); all.type='button'; all.style.cssText='padding:2px 8px; font-size:12px;';
     all.onclick=()=>{ journalTab='decisions'; data.ui.view='journal'; saveOut(); render(); }; top.appendChild(all); card.appendChild(top);
     due.slice(0,3).forEach(x=>{ const row=el('div','dc-row'); const t=el('span','dc-t'); t.textContent=x.title; t.title=x.title; row.appendChild(t);
