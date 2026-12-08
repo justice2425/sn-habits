@@ -16,7 +16,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FOHWu7SEPMj8EJLQu578qNOYl143l/T2+1ljbkOB3gM='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob:; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IhPPh2isnjy2jaKWLDnj/KONA7DEtPcMFmrH1pkqyDM='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob:; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Habits</title>
@@ -966,6 +966,28 @@ const App = (function () {
     '☀️':['Morning','<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'],
     '📵':['Less phone','<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2M4 4l16 16"/>'],
     '🎯':['Goal','<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'],
+    // badges (Stats trophy case and the "achievement unlocked" pop-up)
+    '👣':['First step','<ellipse cx="8" cy="8.5" rx="2.6" ry="4"/><circle cx="8" cy="15.2" r="1.3"/><ellipse cx="16" cy="12.5" rx="2.6" ry="4"/><circle cx="16" cy="19.2" r="1.3"/>'],
+    '🌿':['Taking root','<path d="M12 21v-9M12 12c0-4 2.5-6.5 7-7 0 4.5-2.5 7-7 7zM12 14.5c0-3-2-5-6-5.5 0 3.5 2 5.5 6 5.5z"/>'],
+    '🌳':['Growing strong','<circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V21M9.5 21h5"/>'],
+    '💯':['Centurion','<text x="12" y="15" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">100</text><path d="M5 18.5h14"/>'],
+    '🏔️':['Summit','<path d="M2.5 19.5 9 8l3.5 6 2.5-4 6.5 9.5zM7.4 10.8 9 12l1.6-1.2"/>'],
+    '🔥':['On fire','<path d="M12 3c.5 2.8 2.7 4.3 4 6.2 1.3 1.9 1.4 4.1.5 5.9A5 5 0 0 1 12 20a5 5 0 0 1-4.4-4.5c-.7-1.8-.4-3.6.8-5 .3 1.3 1 2.1 1.9 2.5.1-2.9.4-5.7 1.7-10z"/>'],
+    '🗓️':['Monthly master','<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8 13.6h.01M12 13.6h.01M16 13.6h.01M8 16.8h.01M12 16.8h.01" stroke-width="2.4"/>'],
+    '💎':['Diamond streak','<path d="M6.5 4.5h11l3 4.5L12 20 3.5 9zM3.5 9h17M9.5 4.5 8 9l4 11 4-11-1.5-4.5"/>'],
+    '⭐':['Perfect day','<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'],
+    '🌟':['Perfect week','<path d="M12 6l1.9 3.9 4.3.6-3.1 3 .7 4.3L12 15.8l-3.8 2 .7-4.3-3.1-3 4.3-.6zM12 1.8v1.8M3.2 7.4l1.5.8M20.8 7.4l-1.5.8M5.6 20.6l1-1.3M18.4 20.6l-1-1.3"/>'],
+    '🧩':['Well-rounded','<path d="M5 8h3a2 2 0 1 1 4 0h3v3a2 2 0 1 1 0 4v3h-3a2 2 0 1 0-4 0H5v-3a2 2 0 1 0 0-4z"/>'],
+    '📓':['Reflective','<rect x="5.5" y="3.5" width="13" height="17" rx="1.5"/><path d="M9 3.5v17M11.5 8h4.5M11.5 11h4.5"/>'],
+    '⚖️':['Decider','<path d="M12 4v16M8 20h8M5 7h14M5 7l-2.5 6a2.8 2.8 0 0 0 5 0zM19 7l-2.5 6a2.8 2.8 0 0 0 5 0z"/>'],
+    '🔭':['Hindsight','<path d="M3.5 13.5 16.5 7l1.8 3.6-13 6.4zM11 13.2 8.5 20.5M11.8 12.9l3 7.6M17.5 6.4l2.6-1.3 1.3 2.7-2.6 1.3"/>'],
+    '🧪':['Scientist','<path d="M9.5 3.5h5M10.5 3.5v6L5.5 18a1.8 1.8 0 0 0 1.6 2.6h9.8a1.8 1.8 0 0 0 1.6-2.6l-5-8.5v-6M7.6 14.5h8.8"/>'],
+    '🏅':['Level 5','<circle cx="12" cy="15" r="5"/><path d="M8.5 3.5 11 10M15.5 3.5 13 10"/><path d="M12 12.6l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z" fill="currentColor" stroke="none"/>'],
+    '👑':['Level 10','<path d="M4 19h16M4.5 16 3.5 7.5l5 4 3.5-6 3.5 6 5-4-1 8.5z"/>'],
+    '🗺️':['Plan month','<path d="M3.5 6.5 9 4.5l6 2 5.5-2v13L15 19.5l-6-2-5.5 2zM9 4.5v13M15 6.5v13"/>'],
+    '🏆':['Plan century','<path d="M8 4.5h8V9a4 4 0 0 1-8 0zM8 6.5H5a3 3 0 0 0 3 4.2M16 6.5h3a3 3 0 0 1-3 4.2M12 13v3.5M9.5 16.5h5l.5 3.5H9z"/>'],
+    '🔒':['Locked','<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'],
+    '⬆️':['Level up','<path d="M12 20V5M6 11l6-6 6 6"/>'],
   };
   const habitIconKey=s=>String(s||'').replace(/️/g,'');
   const HABIT_SVG_BY_KEY={}; Object.keys(HABIT_SVG).forEach(k=>{ HABIT_SVG_BY_KEY[habitIconKey(k)]=HABIT_SVG[k]; });
@@ -1321,7 +1343,7 @@ const App = (function () {
     const box=el('div','modal reward'); const icon= it.type==='level' ? '⬆️' : it.ach.icon;
     const head= it.type==='level' ? ('Level '+it.level) : 'Achievement unlocked';
     const sub = it.type==='level' ? esc(it.title) : (esc(it.ach.name)+' — '+esc(it.ach.desc));
-    box.innerHTML='<div style="padding:24px 20px; text-align:center;"><div class="reward-badge">'+icon+'</div>'
+    box.innerHTML='<div style="padding:24px 20px; text-align:center;"><div class="reward-badge">'+habitIconHTML(icon)+'</div>'
       +'<div style="font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-top:12px;">'+head+'</div>'
       +'<div style="font-size:17px; font-weight:700; margin-top:4px;">'+sub+'</div></div>';
     const foot=el('div','modal-foot'); foot.style.justifyContent='center';
@@ -1337,11 +1359,11 @@ const App = (function () {
     return wrap; }
   function trophyCase(){ const earned=new Set(earnedAchievements().map(a=>a.id)); const info=levelInfo(totalXP());
     const sec=el('div','trophies');
-    sec.appendChild(el('div','tr-head','🏆 Level '+info.level+' · '+esc(info.title)+' · '+totalXP()+' XP · '+earned.size+'/'+ACHIEVEMENTS.length+' badges'));
+    sec.appendChild(el('div','tr-head','Level '+info.level+' · '+esc(info.title)+' · '+totalXP()+' XP · '+earned.size+'/'+ACHIEVEMENTS.length+' badges'));
     const grid=el('div','tr-grid');
     ACHIEVEMENTS.forEach(a=>{ const got=earned.has(a.id); const cell=el('div','tr-badge'+(got?' got':''));
       cell.title=a.name+' — '+a.desc+(got?'':' (locked)');
-      cell.innerHTML='<div class="tr-ic">'+(got?a.icon:'🔒')+'</div><div class="tr-name">'+esc(a.name)+'</div>'; grid.appendChild(cell); });
+      cell.innerHTML='<div class="tr-ic">'+habitIconHTML(got?a.icon:'🔒')+'</div><div class="tr-name">'+esc(a.name)+'</div>'; grid.appendChild(cell); });
     sec.appendChild(grid); return sec; }
 
   /* ---- Insights: quantitative trends (all local, no AI) ---- */
@@ -2505,9 +2527,9 @@ const App = (function () {
     if(SANDBOXED) box.appendChild(tx('div','small','In the Standard Notes desktop app, downloads are blocked. Use Copy, then paste into a new note (encrypted and synced) or a text file.'));
     box.appendChild(pv); return box;
   }
-  function restoreFromText(text){ let p=null; try{ p=JSON.parse(text); }catch(e){ uiInfo('That file isn’t valid JSON.'); return; }
+  function restoreFromText(text,fromPaste){ let p=null; try{ p=JSON.parse(text); }catch(e){ uiInfo(fromPaste?'That text isn’t a Habits backup (it isn’t valid JSON). Copy the whole backup note, from the first { to the last }.':'That file isn’t valid JSON.'); return; }
     if(!p||!Array.isArray(p.habits)){ uiInfo('That doesn’t look like a Habits backup.'); return; }
-    uiConfirm('Replace ALL current habits and history with this backup? This can’t be undone.', ()=>{ const keepCode=standalone?'':coachCode(); data=migrate(p); if(keepCode) data.coach={code:keepCode}; ensureGamSeed(); persist(); render(); uiInfo('Backup restored.'); }); }
+    uiConfirm('Replace ALL current habits and history with this backup? This can’t be undone.', ()=>{ const keepCode=standalone?'':coachCode(); data=migrate(p); if(keepCode) data.coach=Object.assign({},data.coach,{code:keepCode}); ensureGamSeed(); persist(); render(); uiInfo('Backup restored.'); }); }
   /* ---- Cycling Coach link (sync, Today card, ride log, morning feel; signed requests, link v2) ----
      Talks to exactly one place, the Cycling Coach app on this computer (COACH_BASE), and only when you tap
      "Test connection". The link code is kept in the note's data (which Standard Notes encrypts); it is
@@ -3016,6 +3038,15 @@ const App = (function () {
     const ri=el('input'); ri.type='file'; ri.accept='.json,application/json,text/plain'; ri.style.cssText='font-size:13px;';
     ri.onchange=()=>{ const f=ri.files&&ri.files[0]; if(!f) return; if(f.size>50*1024*1024){ uiInfo('That file is over 50 MB, far bigger than a Habits backup should be, so it wasn’t opened.'); ri.value=''; return; } const rd=new FileReader(); rd.onload=()=>restoreFromText(String(rd.result)); rd.onerror=()=>uiInfo('Could not read that file.'); rd.readAsText(f); ri.value=''; };
     rf.appendChild(ri); body.appendChild(rf);
+    // Restore from pasted text: for backups kept in another note (and inside Standard Notes desktop, where files are awkward)
+    { const pf=el('div','field'); pf.appendChild(el('label',null,'Or restore from pasted text'));
+      const pt=el('textarea'); pt.spellcheck=false; pt.setAttribute('aria-label','Backup text to restore'); pt.placeholder='Paste the whole backup here (from your backup note)';
+      pt.style.cssText='width:100%; min-height:70px; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:8px; font-family:ui-monospace,Menlo,monospace; font-size:12px;';
+      const pb=el('button','ghost','Restore from pasted text'); pb.type='button'; pb.style.marginTop='6px';
+      pb.onclick=()=>{ const t=pt.value.trim(); if(!t){ pt.focus(); return; }
+        if(t.length>50*1024*1024){ uiInfo('That text is over 50 MB, far bigger than a Habits backup should be.'); return; }
+        restoreFromText(t,true); };
+      pf.appendChild(pt); pf.appendChild(pb); body.appendChild(pf); }
     box.appendChild(head); box.appendChild(body); ov.appendChild(box); document.body.appendChild(ov);
     ov.addEventListener('mousedown',e=>{ if(e.target===ov) ov.remove(); });
   }

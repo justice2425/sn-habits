@@ -1,6 +1,6 @@
 {
   "name": "sn-habits",
-  "version": "1.29.2",
+  "version": "1.29.4",
   "private": true,
   "description": "Habits editor extension for Standard Notes. Version must match ext.json.",
   "license": "UNLICENSED"
