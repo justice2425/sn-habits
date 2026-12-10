@@ -18,7 +18,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VUhnuOC4rl4tY0sl/hUidUhKm5hrAuhYSdkfqVleIKs='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com; img-src data: blob:; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-87+sizW2xOw8XJ8uEyQwv+7NG6kxdgwkigDdrD5d6mI='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com; img-src data: blob:; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Habits</title>
@@ -267,25 +267,10 @@
   .restpill { font-size:12px; color:var(--muted); border:1px solid var(--border); border-radius:999px; padding:3px 10px; cursor:pointer; flex:0 0 auto; }
   .restpill.on { color:var(--accent); border-color:var(--accent); }
 
-  /* ---- Gamification: level bar (Today) ---- */
+  /* ---- Row menu ---- */
   .rowmenu { position:fixed; z-index:200; background:var(--bg); border:1px solid var(--border); border-radius:10px; box-shadow:0 6px 24px rgba(0,0,0,.18); padding:6px; min-width:170px; }
   .rowmenu-item { display:block; width:100%; text-align:left; padding:9px 12px; border:none; background:transparent; border-radius:6px; font-size:14px; color:var(--fg); cursor:pointer; }
   .rowmenu-item:hover { background:var(--panel); }
-  .levelbar { display:flex; align-items:center; gap:12px; padding:10px 12px; margin-bottom:14px; position:relative;
-    background:var(--panel); border:1px solid var(--border); border-radius:12px; }
-  .lv-badge { flex:0 0 auto; width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center;
-    font-weight:700; font-size:16px; color:var(--accent-fg); background:var(--accent);
-    box-shadow:0 2px 8px color-mix(in srgb, var(--accent) 40%, transparent); }
-  .lv-main { flex:1 1 auto; min-width:0; }
-  .lv-top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:5px; }
-  .lv-title { font-weight:600; font-size:14px; }
-  .lv-xp { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .lv-track { height:8px; border-radius:999px; background:var(--bg); border:1px solid var(--border); overflow:hidden; }
-  .lv-track > span { display:block; height:100%; background:linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--success)));
-    border-radius:999px; transition:width .5s cubic-bezier(.22,1,.36,1); }
-  .lv-gain { position:absolute; right:14px; top:-10px; font-size:12px; font-weight:700; color:var(--success);
-    background:var(--bg); border:1px solid var(--success); border-radius:999px; padding:1px 8px; animation:xpfloat 1.6s ease forwards; pointer-events:none; }
-  @keyframes xpfloat { 0%{ opacity:0; transform:translateY(6px); } 15%{ opacity:1; transform:translateY(0); } 75%{ opacity:1; } 100%{ opacity:0; transform:translateY(-10px); } }
 
   /* ---- Gamification: trophy case (Stats) ---- */
   .trophies { margin-bottom:16px; }
@@ -672,18 +657,41 @@
   .es-how { font-size:12px; color:var(--text-soft); margin-top:14px; } .es-how summary { cursor:pointer; font-weight:600; } .es-how p { margin:6px 0; }
   .es-settings { font-size:13px; color:var(--fg); }
   .es-today { cursor:pointer; }
-  /* Comeback card */
-  .tgcard.cb-card { cursor:default; } .tgcard.cb-card:hover { border-color:var(--border); }
-  .cb-head { display:flex; gap:8px; align-items:flex-start; font-size:13px; margin:2px 0 6px; }
-  .cb-ic { flex:0 0 auto; width:20px; height:20px; }
-  .cb-line { font-size:13px; margin:4px 0; } .cb-today { font-weight:600; color:var(--success); }
-  .cb-days { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
-  .cb-days button { padding:4px 10px; font-size:12px; border-radius:999px; }
-  .cb-days button.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
-  .cb-ev, .cb-quote { font-size:12px; color:var(--text-soft); margin:6px 0 2px; }
-  .cb-quote q { font-family:var(--serif); font-style:italic; color:var(--fg); }
-  .cb-others { font-size:12px; margin-top:6px; display:flex; gap:6px; flex-wrap:wrap; align-items:baseline; }
-  .linklike { border:none; background:none; padding:0 2px; color:var(--accent); text-decoration:underline; cursor:pointer; font-size:12px; }
+  /* Fun extras (1.33): thought for today, journeys, surprises */
+  .tgcard.fun-q { cursor:default; } .tgcard.fun-q:hover { border-color:var(--border); }
+  .fq-text { font-family:var(--serif); font-size:15px; line-height:1.45; white-space:pre-line; margin:2px 0 4px; }
+  .fq-by { font-size:12px; color:var(--text-soft); display:flex; flex-wrap:wrap; gap:4px 8px; align-items:baseline; }
+  .fq-src summary { cursor:pointer; text-decoration:underline; display:inline; list-style:none; } .fq-src summary::-webkit-details-marker { display:none; }
+  .fq-src[open] { flex-basis:100%; } .fq-src span { display:block; margin-top:2px; }
+  .fq-otd { font-size:12px; color:var(--text-soft); margin-top:6px; } .fq-otd strong { color:var(--fg); font-weight:600; }
+  .fq-otd q { font-style:italic; }
+  .jsaved { margin-top:4px; color:var(--text-soft); }
+  .fun-stops { font-size:12px; color:var(--text-soft); margin-top:6px; } .fun-stops summary { cursor:pointer; } .fun-stops ul { margin:4px 0 0; padding-left:18px; }
+  .fun-swatches { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+  .fun-sw { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--border); border-radius:999px; padding:4px 10px; font-size:12px; }
+  .fun-sw.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); } .fun-sw.locked { opacity:.55; cursor:default; }
+  .fun-dot { width:12px; height:12px; border-radius:50%; background:var(--accent); border:1px solid var(--border); }
+  .fun-sw.locked .fun-dot { background:var(--panel); }
+  :root[data-fun="sunset"]   { --accent:#c2410c; --accent-fg:#ffffff; }
+  :root[data-fun="ocean"]    { --accent:#0e7490; --accent-fg:#ffffff; }
+  :root[data-fun="grape"]    { --accent:#6d28d9; --accent-fg:#ffffff; }
+  :root[data-fun="forest"]   { --accent:#15803d; --accent-fg:#ffffff; }
+  :root[data-fun="rose"]     { --accent:#be185d; --accent-fg:#ffffff; }
+  :root[data-fun="gold"]     { --accent:#a16207; --accent-fg:#ffffff; }
+  :root[data-fun="midnight"] { --accent:#1d4ed8; --accent-fg:#ffffff; }
+  .fun-toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:150; display:flex; align-items:center; gap:8px; max-width:calc(100% - 24px);
+    background:var(--bg); color:var(--fg); border:1px solid var(--accent); border-radius:999px; padding:6px 8px 6px 14px; box-shadow:var(--shadow); font-size:13px; animation:funin .35s ease both; }
+  .fun-toast button { padding:3px 10px; font-size:12px; border-radius:999px; }
+  @keyframes funin { from { opacity:0; transform:translate(-50%,12px); } to { opacity:1; transform:translate(-50%,0); } }
+  .fun-fx { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:140; }
+  .fun-bit { position:absolute; top:-12px; width:8px; height:12px; border-radius:2px; animation:funfall 2s cubic-bezier(.3,.6,.5,1) forwards; }
+  .fun-bit:nth-child(3n) { width:6px; height:6px; border-radius:50%; } .fun-bit:nth-child(4n) { width:10px; height:5px; }
+  @keyframes funfall { 0% { transform:translateY(0) rotate(0); opacity:1; } 85% { opacity:1; } 100% { transform:translateY(105vh) rotate(720deg); opacity:0; } }
+  .fun-bike { position:absolute; bottom:12%; left:0; color:var(--accent); animation:funride 4s cubic-bezier(.45,.05,.55,.95) forwards; }
+  .fun-bike svg { display:block; animation:funbob .35s ease-in-out infinite alternate; }
+  @keyframes funride { from { transform:translateX(-90px); } to { transform:translateX(calc(100vw + 20px)); } }
+  @keyframes funbob { from { transform:translateY(0); } to { transform:translateY(-3px); } }
+  @media (prefers-reduced-motion: reduce) { .fun-fx { display:none; } .fun-toast { animation:none; } }
   @media (max-width:600px){ .es-grades { grid-template-columns:repeat(2,1fr); } .es-i-es { max-width:50%; } }
 </style>
 </head>
@@ -1455,7 +1463,7 @@ const App = (function () {
 
   let data=null, dirty=false, editingId=null, standalone=false;
   const undoStack=[]; let lastSerialized=null; let lastRenderDay=null;
-  let monthOffset=0, monthHabit=''; let lastXPSeen=null; let journalQuery=''; let trainRange=6; let healthDismissed=false; const jExpanded=new Set(); let jDraft={};
+  let monthOffset=0, monthHabit=''; let journalQuery=''; let trainRange=6; let healthDismissed=false; const jExpanded=new Set(); let jDraft={};
   const NOTE_WARN_BYTES=2*1024*1024;   // heuristic: large notes can slow SN sync
   const JPROMPTS=['What mattered most today?','What are you grateful for?','What did you learn today?','What drained or energized you?','One thing to do differently tomorrow.','Where did you make progress?'];
   const MOODS=[{v:1,e:'😞'},{v:2,e:'😕'},{v:3,e:'😐'},{v:4,e:'🙂'},{v:5,e:'😄'}];
@@ -1497,7 +1505,7 @@ const App = (function () {
     coachUnv=false;
     data=boardFromText(typeof text==='string'?text:'');
     if(standalone){ try{ const s=localStorage.getItem('sn-habits-standalone'); if(s) data=boardFromText(s); }catch(e){} }
-    ensureGamSeed();
+    ensureGamSeed(); jDraft=Object.assign({},data.jdraft||{});   // the journal draft belongs to this note
     lastSerialized=JSON.stringify(data); undoStack.length=0; healthDismissed=false; render();
     if(!readOnlyWhy) coachAutoSync();
   }
@@ -1521,7 +1529,7 @@ const App = (function () {
           lg[date]=true; } }); }
       // first upgrade: auto-enable workout metrics for activity-sounding habits
       if(typeof h.workout==='undefined') h.workout = WORKOUT_RE.test(h.name||''); });
-    d.gam = d.gam || {}; if(!Array.isArray(d.entries)) d.entries=[]; return tidy(d); }
+    if(!Array.isArray(d.entries)) d.entries=[]; return tidy(d); }
   // Keep the loaded data well-formed so later code can't crash or loop over bad values.
   // Dates are kept only when they are real yyyy-mm-dd within a sensible range; ids/names/colours
   // are coerced to safe strings. A note that has been hand-edited or restored can't take the app down.
@@ -1579,8 +1587,15 @@ const App = (function () {
     // Cycling Coach link: only a well-formed code is kept
     { const tc=tidyCoach(d.coach); if(tc) d.coach=tc; else delete d.coach; }
     { const f=pickDateMap(d.feel,v=>{ const n=Number(v); return (Number.isInteger(n)&&n>=1&&n<=5)?n:undefined; }); if(f) d.feel=f; else delete d.feel; }
-    // Español and comeback plans: known fields only (see tidyEs, tidyComeback)
-    { const te=tidyEs(d.es); if(te) d.es=te; else delete d.es; const tc=tidyComeback(d.comeback); if(tc) d.comeback=tc; else delete d.comeback; }
+    // Español: known fields only (see tidyEs). The fresh-start card (1.32) was removed in 1.33: drop what it stored.
+    { const te=tidyEs(d.es); if(te) d.es=te; else delete d.es; delete d.comeback; }
+    // Badges seen, and the fun extras (themes, secret badges, journeys): known ids only (see tidyGam, tidyFun)
+    d.gam=tidyGam(d.gam); { const tf=tidyFun(d.fun); if(tf) d.fun=tf; else delete d.fun; }
+    // Journal drafts saved as you type: a new reflection (jdraft) and unsaved changes to an existing one (jedit)
+    { const j=cObj(d.jdraft); if(j&&typeof j.text==='string'&&j.text.trim()) d.jdraft={ text:j.text.slice(0,100000), date:goodDate(j.date)?j.date:undefined, mood:nInt(j.mood,0,5,0), pIdx:nInt(j.pIdx,0,JPROMPTS.length-1,0) }; else delete d.jdraft;
+      if(d.jdraft&&!d.jdraft.date) delete d.jdraft.date;
+      const e=cObj(d.jedit); if(e&&goodId(e.id)&&typeof e.text==='string'&&d.entries.some(x=>x.id===e.id)) d.jedit={ id:e.id, text:e.text.slice(0,100000), date:goodDate(e.date)?e.date:undefined, mood:nInt(e.mood,0,5,0) }; else delete d.jedit;
+      if(d.jedit&&!d.jedit.date) delete d.jedit.date; }
     // Spelling check: your added words and slips (see tidySpell)
     { const ts=tidySpell(d.spell); if(ts) d.spell=ts; else delete d.spell; }
     const st=(d.settings&&typeof d.settings==='object'&&!Array.isArray(d.settings))?d.settings:{};
@@ -1593,7 +1608,9 @@ const App = (function () {
   let roWarned=false;
   function persist(){ if(readOnlyWhy&&!roWarned){ roWarned=true; setTimeout(()=>uiInfo('Changes in this note aren’t saved: Habits couldn’t read it (see the notice at the top), so it’s leaving the note exactly as it was. Restoring a backup from Settings replaces it.'),0); }
     dirty=true; if(lastSerialized!==null){ const cur=JSON.stringify(data); if(cur!==lastSerialized){ undoStack.push(lastSerialized); if(undoStack.length>60) undoStack.shift(); } } saveOut(); }
-  function undo(){ if(!undoStack.length) return; data=migrate(JSON.parse(undoStack.pop())); saveOut(); render(); }
+  function undo(){ if(!undoStack.length) return; const jd=data.jdraft, je=data.jedit; data=migrate(JSON.parse(undoStack.pop()));
+    if(jd) data.jdraft=jd; else delete data.jdraft; if(je) data.jedit=je; else delete data.jedit;   // Undo never touches what you're writing
+    saveOut(); render(); }
   function previewText(){ const today=todayStr(); const act=data.habits.filter(h=>!h.archived);
     const done=act.filter(h=>!h.auto&&scheduledOn(h,today)&&isDoneOn(h,today)).length; const due=act.filter(h=>!h.auto&&scheduledOn(h,today)).length;
     return done+' / '+due+' habits done today · '+act.length+' tracked'; }
@@ -1755,21 +1772,14 @@ const App = (function () {
   function highestMilestone(streak){ let m=0; MILESTONES.forEach(x=>{ if(streak>=x) m=x; }); return m; }
   function noteFor(hid,iso){ return (data.notes[hid]||{})[iso]||''; }
 
-  /* ---- Gamification: XP + levels + achievements (all derived from the log, so undo-safe) ---- */
+  /* ---- Badges (all derived from the log, so undo-safe). XP and levels were removed in 1.33. ---- */
   const FLAME='<svg class="ico" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M8 1.5c.4 2.2 2.1 3.4 3.1 4.9 1 1.5 1.1 3.2.4 4.6A4 4 0 0 1 8 14.5 4 4 0 0 1 4.5 11c-.6-1.4-.3-2.9.6-4 .2 1 .8 1.7 1.5 2 .1-2.3.3-4.5 1.4-7.5z" fill="currentColor"/></svg>';   // streak icon, drawn so it shows even where emoji don't
-  const XP_PER_DONE=10, XP_PER_PERFECT=25;
-  const LEVEL_TITLES=['Seedling','Sprout','Steady','Consistent','Committed','Disciplined','Habitual','Ingrained','Relentless','Unshakeable','Master'];
   function totalCompletions(){ let n=0; data.habits.forEach(h=>{ n+=totalDone(h); }); return n; }
   function perfectDaysAllTime(){ const f=firstLogDate(); if(!f) return 0; const today=todayStr(); const act=data.habits.filter(h=>!h.archived);
     let n=0, d=f, guard=0; while(d<=today && guard++<20000){ const due=act.filter(h=>dueOnStrict(h,d)); if(due.length && due.every(h=>isDoneOn(h,d))) n++; d=addDays(d,1); } return n; }
   function consecutivePerfectDays(){ const f=firstLogDate(); if(!f) return 0; const today=todayStr(); const act=data.habits.filter(h=>!h.archived);
     let best=0, run=0, d=f, guard=0; while(d<=today && guard++<20000){ const due=act.filter(h=>dueOnStrict(h,d)); if(due.length && due.every(h=>isDoneOn(h,d))){ run++; best=Math.max(best,run); } else run=0; d=addDays(d,1); } return best; }
   function longestStreakAny(){ let m=0; data.habits.forEach(h=>{ m=Math.max(m,longestStreak(h)); }); return m; }
-  function milestoneXP(){ let x=0; data.habits.forEach(h=>{ const ls=longestStreak(h); MILESTONES.forEach(m=>{ if(ls>=m) x+=m*2; }); }); return x; }
-  function totalXP(){ return totalCompletions()*XP_PER_DONE + perfectDaysAllTime()*XP_PER_PERFECT + milestoneXP() + reviewedDecisions().length*XP_PER_REVIEW + coachBonusXP() + restartXP(); }
-  function cumXP(L){ return 50*(L-1)*L; }   // XP to reach level L: L1=0, L2=100, L3=300, L4=600, L5=1000 …
-  function levelInfo(xp){ let L=1; while(cumXP(L+1)<=xp && L<999) L++; const cur=cumXP(L), nxt=cumXP(L+1);
-    return { level:L, into:xp-cur, need:nxt-cur, pct: (nxt-cur)?Math.min(100,Math.round((xp-cur)/(nxt-cur)*100)):100, title:LEVEL_TITLES[Math.min(L-1,LEVEL_TITLES.length-1)] }; }
   function comebackDone(){ const today=todayStr(); const f=firstLogDate(); if(!f) return false;
     return data.habits.some(h=>{ if((h.schedule||{}).type==='weekly') return false; let run=0, armed=false, d=f, guard=0;
       while(d<=today && guard++<20000){ if(scheduledOn(h,d)){ if(isDoneOn(h,d)){ if(armed) return true; run++; } else if(isSkipped(h,d)){ /* neutral */ } else { if(run>=5) armed=true; run=0; } } d=addDays(d,1); } return false; }); }
@@ -1785,61 +1795,69 @@ const App = (function () {
     { id:'perfect1',    icon:'⭐', name:'Perfect day',    desc:'Complete every scheduled habit in a day', earned:()=>perfectDaysAllTime()>=1 },
     { id:'perfect7',    icon:'🌟', name:'Perfect week',   desc:'7 perfect days in a row',             earned:()=>consecutivePerfectDays()>=7 },
     { id:'comeback',    icon:'💪', name:'Comeback',       desc:'Bounce back after breaking a 5+ day streak', earned:()=>comebackDone() },
-    { id:'restart',     icon:'🌱', name:'Fresh start',    desc:'Pick a habit back up after two weeks or more off (+30 XP each time)', earned:()=>restartXP()>0 },
     { id:'collector',   icon:'🧩', name:'Well-rounded',   desc:'Track 5 or more habits',              earned:()=>data.habits.filter(h=>!h.archived).length>=5 },
     { id:'reflective',  icon:'📓', name:'Reflective',     desc:'Write 10 journal reflections',        earned:()=>journalEntries().length>=10 },
     { id:'decider',     icon:'⚖️', name:'Decider',        desc:'Record a decision to review later',   earned:()=>decisions().length>=1 },
     { id:'hindsight',   icon:'🔭', name:'Hindsight',      desc:'Review 10 decisions',                 earned:()=>reviewedDecisions().length>=10 },
     { id:'scientist',   icon:'🧪', name:'Scientist',      desc:'Finish a personal experiment',        earned:()=>experiments().some(x=>expStatus(x)==='finished') },
-    { id:'level5',      icon:'🏅', name:'Level 5',        desc:'Reach level 5',          quiet:true,  earned:()=>levelInfo(totalXP()).level>=5 },
-    { id:'level10',     icon:'👑', name:'Level 10',       desc:'Reach level 10',         quiet:true,  earned:()=>levelInfo(totalXP()).level>=10 },
     { id:'plan7',       icon:'🎯', name:'On plan',        desc:'Follow your training plan 7 days in a row',   earned:()=>planLongest()>=7 },
     { id:'plan30',      icon:'🗺️', name:'Plan month',     desc:'Follow your training plan 30 days in a row',  earned:()=>planLongest()>=30 },
     { id:'plan100',     icon:'🏆', name:'Plan century',   desc:'Follow your training plan 100 days in a row', earned:()=>planLongest()>=100 },
+    // secret: shown as ??? until found
+    { id:'metric',      icon:'🎖️', name:'Metric century', desc:'A workout of 100 km (62.1 mi) or more', secret:true, earned:()=>maxWorkoutMi()>=62.1 },
+    { id:'centuryride', icon:'🏵️', name:'Century',        desc:'A workout of 100 miles or more',        secret:true, earned:()=>maxWorkoutMi()>=100 },
+    { id:'moon',        icon:'🌕', name:'Moonlight',      desc:'A workout on the day of a full moon',   secret:true, earned:()=>workoutDates().some(fullMoonOn) },
+    { id:'leap',        icon:'🐸', name:'Leap day',       desc:'Did a habit on 29 February',            secret:true, earned:()=>data.habits.some(h=>Object.keys(data.log[h.id]||{}).some(d=>d.slice(5)==='02-29'&&isDoneOn(h,d))) },
   ];
+  function workoutDates(){ const out=new Set(); Object.keys(data.metrics||{}).forEach(hid=>{ const mm=data.metrics[hid]||{}; Object.keys(mm).forEach(d=>{ const m=mm[d]; if(m&&((+m.dist>0)||(+m.min>0))) out.add(d); }); }); return Array.from(out); }
+  function maxWorkoutMi(){ let x=0; Object.keys(data.metrics||{}).forEach(hid=>{ const mm=data.metrics[hid]||{}; Object.keys(mm).forEach(d=>{ const v=+((mm[d]||{}).dist)||0; if(v>x) x=v; }); }); return x; }
+  // Full moon: the moment of full moon falls on that local date (Meeus, Astronomical Algorithms, ch. 49, main terms; good to a few minutes).
+  function fullMoonAt(k){ const T=k/1236.85, r=Math.PI/180, E=1-0.002516*T-0.0000074*T*T;
+    const M=(2.5534+29.10535670*k-0.0000014*T*T)*r, Mp=(201.5643+385.81693528*k+0.0107582*T*T)*r, F=(160.7108+390.67050284*k-0.0016118*T*T)*r;
+    let jde=2451550.09766+29.530588861*k+0.00015437*T*T;
+    jde+=-0.40614*Math.sin(Mp)+0.17302*E*Math.sin(M)+0.01614*Math.sin(2*Mp)+0.01043*Math.sin(2*F)+0.00734*E*Math.sin(Mp-M)-0.00515*E*Math.sin(Mp+M)
+        +0.00209*E*E*Math.sin(2*M)-0.00111*Math.sin(Mp-2*F)-0.00057*Math.sin(Mp+2*F)+0.00056*E*Math.sin(2*Mp+M)-0.00042*Math.sin(3*Mp);
+    return (jde-2440587.5)*86400000; }
+  function fullMoonOn(iso){ const a=new Date(iso+'T00:00:00').getTime(); if(isNaN(a)) return false; const b=new Date(addDays(iso,1)+'T00:00:00').getTime();
+    const k0=Math.floor((a-Date.UTC(2000,0,6))/86400000/29.530588861); for(let k=k0-1;k<=k0+1;k++){ const t=fullMoonAt(k+0.5); if(t>=a&&t<b) return true; } return false; }
   function earnedAchievements(){ return ACHIEVEMENTS.filter(a=>{ try{ return a.earned(); }catch(e){ return false; } }); }
-  function ensureGamSeed(){ data.gam=data.gam||{};
-    if(!data.gam.initialized){ data.gam.seenAch=earnedAchievements().map(a=>a.id); data.gam.seenLevel=levelInfo(totalXP()).level; data.gam.initialized=true; }
-    if(!Array.isArray(data.gam.seenAch)) data.gam.seenAch=[]; if(typeof data.gam.seenLevel!=='number') data.gam.seenLevel=1; }
+  function tidyGam(src){ const g=cObj(src), o={ seenAch:[] }; if(!g) return o; if(g.initialized===true) o.initialized=true;
+    const known=new Set(ACHIEVEMENTS.map(a=>a.id)); if(Array.isArray(g.seenAch)) o.seenAch=Array.from(new Set(g.seenAch.filter(x=>typeof x==='string'&&known.has(x)))); return o; }
+  function ensureGamSeed(){ data.gam=tidyGam(data.gam);
+    if(!data.gam.initialized){ data.gam.seenAch=earnedAchievements().map(a=>a.id); data.gam.initialized=true; } }
   function checkUnlocks(){
     if(!data.gam || !data.gam.initialized) return;
     const earned=earnedAchievements(); const earnedIds=earned.map(a=>a.id);
     const newly=earned.filter(a=>!data.gam.seenAch.includes(a.id));
-    const lvl=levelInfo(totalXP()).level; const leveledUp=lvl>(data.gam.seenLevel||1);
-    if(!newly.length && !leveledUp) return;
-    data.gam.seenAch=earnedIds; data.gam.seenLevel=lvl; dirty=true; saveOut();   // not its own Undo step: Undo must take back the tick that earned the badge
+    if(!newly.length) return;
+    data.gam.seenAch=earnedIds; dirty=true; saveOut();   // not its own Undo step: Undo must take back the tick that earned the badge
     const queue=[];
-    if(leveledUp) queue.push({ type:'level', level:lvl, title:levelInfo(totalXP()).title });
-    newly.filter(a=>!a.quiet).forEach(a=>queue.push({ type:'ach', ach:a }));
+    newly.filter(a=>!a.quiet).forEach(a=>queue.push({ type:a.secret?'secret':'ach', ach:a }));
     showRewards(queue);
   }
   function showRewards(queue){ if(!queue.length||!settings().celebrate) return; let i=0; const next=()=>{ if(i>=queue.length) return; rewardModal(queue[i++], next); }; next(); }
   function rewardModal(it, done){
     const ov=el('div','overlay'); ov.style.display='flex'; ov.style.zIndex='130';
-    const box=el('div','modal reward'); const icon= it.type==='level' ? '⬆️' : it.ach.icon;
-    const head= it.type==='level' ? ('Level '+it.level) : 'Achievement unlocked';
-    const sub = it.type==='level' ? esc(it.title) : (esc(it.ach.name)+' — '+esc(it.ach.desc));
+    const box=el('div','modal reward'); const icon=it.ach.icon;
+    const head=it.type==='secret' ? 'Secret badge found' : 'Achievement unlocked';
+    const sub =esc(it.ach.name)+' — '+esc(it.ach.desc);
     box.innerHTML='<div style="padding:24px 20px; text-align:center;"><div class="reward-badge">'+habitIconHTML(icon)+'</div>'
       +'<div style="font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-top:12px;">'+head+'</div>'
       +'<div style="font-size:17px; font-weight:700; margin-top:4px;">'+sub+'</div></div>';
     const foot=el('div','modal-foot'); foot.style.justifyContent='center';
-    const ok=el('button','primary', it.type==='level'?'Onward':'Nice!'); ok.onclick=()=>{ ov.remove(); done&&done(); };
+    const ok=el('button','primary','Nice!'); ok.onclick=()=>{ ov.remove(); done&&done(); };
     foot.appendChild(ok); box.appendChild(foot); ov.appendChild(box); document.body.appendChild(ov);
     ov.addEventListener('mousedown',e=>{ if(e.target===ov){ ov.remove(); done&&done(); } });
   }
-  function levelBar(){ const info=levelInfo(totalXP()); const wrap=el('div','levelbar');
-    wrap.innerHTML='<div class="lv-badge">'+esc(info.level)+'</div>'
-      +'<div class="lv-main"><div class="lv-top"><span class="lv-title">Level '+info.level+' · '+esc(info.title)+'</span>'
-      +'<span class="lv-xp">'+info.into+' / '+info.need+' XP</span></div>'
-      +'<div class="lv-track"><span style="width:'+info.pct+'%"></span></div></div>';
-    return wrap; }
-  function trophyCase(){ const earned=new Set(earnedAchievements().map(a=>a.id)); const info=levelInfo(totalXP());
+  function trophyCase(){ const earned=new Set(earnedAchievements().map(a=>a.id));
+    FUN_BADGES.forEach(b=>{ if(funHas('badges',b.id)) earned.add(b.id); });
+    const all=ACHIEVEMENTS.concat(FUN_BADGES.map(b=>Object.assign({ secret:true },b)));
     const sec=el('div','trophies');
-    sec.appendChild(tx('div','tr-head','Level '+info.level+' · '+(info.title)+' · '+totalXP()+' XP · '+earned.size+'/'+ACHIEVEMENTS.length+' badges'));
+    sec.appendChild(tx('div','tr-head',earned.size+' of '+all.length+' badges'));
     const grid=el('div','tr-grid');
-    ACHIEVEMENTS.forEach(a=>{ const got=earned.has(a.id); const cell=el('div','tr-badge'+(got?' got':''));
-      cell.title=a.name+' — '+a.desc+(got?'':' (locked)');
-      cell.innerHTML='<div class="tr-ic">'+habitIconHTML(got?a.icon:'🔒')+'</div><div class="tr-name">'+esc(a.name)+'</div>'; grid.appendChild(cell); });
+    all.forEach(a=>{ const got=earned.has(a.id), hide=a.secret&&!got; const cell=el('div','tr-badge'+(got?' got':''));
+      cell.title=hide?'Secret badge: keep going to find it':(a.name+' — '+a.desc+(got?'':' (locked)'));
+      cell.innerHTML='<div class="tr-ic">'+habitIconHTML(got?a.icon:'🔒')+'</div><div class="tr-name">'+esc(hide?'???':a.name)+'</div>'; grid.appendChild(cell); });
     sec.appendChild(grid); return sec; }
 
   /* ---- Insights: quantitative trends (all local, no AI) ---- */
@@ -1989,6 +2007,7 @@ const App = (function () {
     renderStandaloneBanner();
     renderHealthBanner();
     renderReadOnlyBanner();
+    applyFunTheme();
     const s=$('#surface'); s.innerHTML='';
     if(data.ui.view==='calendar') s.appendChild(renderCalendar());
     else if(data.ui.view==='training') s.appendChild(renderTraining());
@@ -1999,7 +2018,7 @@ const App = (function () {
     else if(data.ui.view==='stats') s.appendChild(renderStats());
     else if(data.ui.view==='insights') s.appendChild(renderInsights());
     else s.appendChild(renderToday());
-    checkUnlocks();
+    checkUnlocks(); checkJourney();
     if(dayPanelRefresh) dayPanelRefresh();
   }
 
@@ -2008,7 +2027,7 @@ const App = (function () {
     const R=26, C=2*Math.PI*R, pct=due?done/due:0, perfect=due>0&&done===due;
     const col=perfect?'var(--success)':'var(--accent)';
     const wrap=el('div','todayprog');
-    const ring=el('div','tp-ring');
+    const ring=el('div','tp-ring'); ring.addEventListener('click',ringTap);
     ring.innerHTML='<svg width="62" height="62" viewBox="0 0 64 64" aria-hidden="true">'
       +'<circle cx="32" cy="32" r="'+R+'" fill="none" stroke="var(--border)" stroke-width="7"/>'
       +'<circle cx="32" cy="32" r="'+R+'" fill="none" stroke="'+col+'" stroke-width="7" stroke-linecap="round"'
@@ -2038,12 +2057,9 @@ const App = (function () {
       SUGGESTED.forEach(sg=>{ const b=tx('button','ghost', sg[1]+' '+sg[0]); b.style.cssText='padding:6px 12px; border-radius:999px;'; b.onclick=()=>addSuggested(sg); chips.appendChild(b); });
       box.appendChild(chips); wrap.appendChild(box); return wrap;
     }
-    // gamification: level + XP bar, with a brief +XP flash when it grows
-    const xpNow=totalXP(); const gain=(lastXPSeen!=null && xpNow>lastXPSeen) ? (xpNow-lastXPSeen) : 0; lastXPSeen=xpNow;
     const cards=el('div','today-cards'); wrap.appendChild(cards);
-    const lb=levelBar(); if(gain>0) lb.appendChild(tx('span','lv-gain','+'+gain+' XP')); cards.appendChild(lb);
     const bkc=backupCard(); if(bkc) cards.appendChild(bkc);
-    const cbc=comebackCard(); if(cbc) cards.appendChild(collapsible('comeback',cbc));
+    cards.appendChild(collapsible('quote',quoteCard()));
     const ccd=coachCard(); if(ccd) cards.appendChild(collapsible('coach',ccd));
     const tgc=trainingGoalCard(); if(tgc) cards.appendChild(collapsible('goal',tgc));
     const dcc=decisionDueCard(); if(dcc) cards.appendChild(collapsible('decisions',dcc));
@@ -2075,7 +2091,7 @@ const App = (function () {
         { label:(hasNote?'Edit note':'Add note'), onClick:()=>openDay(h.id,today) },
         { label:(isSkipped(h,today)?'✓ Clear rest day':'Mark rest day'), onClick:()=>{ if(isSkipped(h,today)) setLog(h,today,false); else setLog(h,today,'skip'); persist(); render(); } }
       ]); }; row.appendChild(mb);
-      const celebrateIf=(prev)=>{ const now=currentStreak(h); if(now>prev && MILESTONES.includes(now)) celebrate(h,now); };
+      const celebrateIf=(prev,was)=>{ const now=currentStreak(h); if(now>prev && MILESTONES.includes(now)) celebrate(h,now); else if(!was&&isDoneOn(h,today)) afterDone(); };
       // Tap the habit name/icon to log it — the biggest target does the most common action.
       if(isSkipped(h,today)){
         main.title='Rest day — tap to change'; main.onclick=()=>openDay(h.id,today);
@@ -2083,23 +2099,23 @@ const App = (function () {
       } else if(h.track==='count'){
         const v=(typeof logVal(h,today)==='number')?logVal(h,today):0;
         main.title='Tap to add one '+(h.unit||'')+' · use ✎ to edit';
-        main.onclick=()=>{ const prev=currentStreak(h); incCount(h,today,1); persist(); render(); celebrateIf(prev); };
+        main.onclick=()=>{ const prev=currentStreak(h), was=isDoneOn(h,today); incCount(h,today,1); persist(); render(); celebrateIf(prev,was); };
         const c=el('div','counter');
         const minus=el('button',null,'−'); minus.onclick=(e)=>{ e.stopPropagation(); incCount(h,today,-1); persist(); render(); };
         const val=el('span','val', esc(v+' / '+(h.goal||1)+(h.unit?(' '+h.unit):'')));
-        const plus=el('button',null,'+'); plus.onclick=(e)=>{ e.stopPropagation(); const prev=currentStreak(h); incCount(h,today,1); persist(); render(); celebrateIf(prev); };
+        const plus=el('button',null,'+'); plus.onclick=(e)=>{ e.stopPropagation(); const prev=currentStreak(h), was=isDoneOn(h,today); incCount(h,today,1); persist(); render(); celebrateIf(prev,was); };
         c.appendChild(minus); c.appendChild(val); c.appendChild(plus); row.appendChild(c);
       } else {
         const done=isDoneOn(h,today);
         if(done) row.classList.add('done');
         main.title=(done?'Done — tap to undo':'Tap to mark done')+' · use ✎ to edit';
-        main.onclick=()=>{ const prev=currentStreak(h); toggleCheck(h,today); persist(); render(); celebrateIf(prev); };
+        main.onclick=()=>{ const prev=currentStreak(h), was=isDoneOn(h,today); toggleCheck(h,today); persist(); render(); celebrateIf(prev,was); };
         const chk=el('button','bigcheck'+(done?' done':''));
         if(done){ const c=safeColor(h.color,'var(--success)'); chk.style.background=c; chk.style.borderColor=c; }
         else { chk.style.borderColor=safeColor(h.color,'var(--line-strong)'); chk.style.borderColor=ringColor(h.color); }
         chk.setAttribute('aria-label', done?'Mark not done':'Mark done');
         chk.title = done?'Done — tap to undo':'Tap to mark done';
-        chk.onclick=(e)=>{ e.stopPropagation(); const prev=currentStreak(h); toggleCheck(h,today); persist(); render(); celebrateIf(prev); };
+        chk.onclick=(e)=>{ e.stopPropagation(); const prev=currentStreak(h), was=isDoneOn(h,today); toggleCheck(h,today); persist(); render(); celebrateIf(prev,was); };
         row.appendChild(chk);
       }
       wrap.appendChild(row);
@@ -2171,7 +2187,7 @@ const App = (function () {
   function renderStats(){
     const outer=el('div'); const act=data.habits.filter(h=>!h.archived);
     if(!act.length){ outer.appendChild(el('div','empty','No habits yet.')); return outer; }
-    outer.appendChild(trophyCase());
+    outer.appendChild(trophyCase()); outer.appendChild(funShelf());
     const banner=el('div','small'); banner.style.cssText='margin-bottom:10px;'; banner.textContent='🎉 Perfect days (last 30): '+perfectDaysCount(30)+'  ·  habits tracked: '+act.length;
     outer.appendChild(banner);
     const wrap=el('div','stat-cards');
@@ -2354,7 +2370,7 @@ const App = (function () {
       if(ws<=today){
         if(sched) wk.appendChild(tx('div','dl-wkpct',Math.round(dn/sched*100)+'%'));
         if(v.c){ wk.appendChild(el('div',null,esc(shortHours(v.m)))); if(v.d) wk.appendChild(el('div',null,esc(shortDist(v.d)))); }
-        const met=goalMet(v,trainGoal()); if(met===true) wk.appendChild(el('div','tw-met','🎯✓'));
+        const gw=weekGoal(ws), met=goalMet(goalVolume(ws,gw),gw); if(met===true) wk.appendChild(el('div','tw-met','🎯✓'));
         wk.title='Week of '+fmtRange(ws)+': '+(sched?Math.round(dn/sched*100)+'% of due habits done':'no due habits')+(v.c?(' · '+fmtHours(v.m)+', '+fmtDist(v.d)):'');
       }
       grid.appendChild(wk);
@@ -2621,28 +2637,29 @@ const App = (function () {
       b.setAttribute('aria-pressed',String(journalTab===k)); b.onclick=()=>{ journalTab=k; render(); }; tabs.appendChild(b); });
     wrap.appendChild(tabs);
     if(journalTab==='decisions'){ renderDecisions(wrap); return wrap; }
-    // compose box — the draft lives in memory, so switching tabs doesn't lose it
+    // compose box — the draft is saved in the note as you type, so leaving the note or switching tabs doesn't lose it
     if(!jDraft.date||jDraft.date>todayStr()) jDraft.date=todayStr();
     if(jDraft.pIdx==null) jDraft.pIdx=Math.floor(Date.now()/86400000)%JPROMPTS.length;
     const compose=el('div','jcompose');
     const top=el('div','jctop');
     const prompt=el('div','jprompt','💭 '+esc(JPROMPTS[jDraft.pIdx]));
     const shuffle=el('button','iconbtn','🔀'); shuffle.type='button'; shuffle.title='Another prompt'; shuffle.setAttribute('aria-label','Another prompt');
-    shuffle.onclick=()=>{ jDraft.pIdx=(jDraft.pIdx+1)%JPROMPTS.length; prompt.innerHTML='💭 '+esc(JPROMPTS[jDraft.pIdx]); };
+    shuffle.onclick=()=>{ jDraft.pIdx=(jDraft.pIdx+1)%JPROMPTS.length; prompt.innerHTML='💭 '+esc(JPROMPTS[jDraft.pIdx]); saveDraft(); };
     top.appendChild(prompt); top.appendChild(shuffle); const sp0=el('span'); sp0.style.flex='1'; top.appendChild(sp0);
-    top.appendChild(dateInput(jDraft.date,v=>{ jDraft.date=v; })); compose.appendChild(top);
+    top.appendChild(dateInput(jDraft.date,v=>{ jDraft.date=v; saveDraft(); })); compose.appendChild(top);
     const ta=el('textarea','jinput'); ta.placeholder='Write a reflection…  (Enter twice for a new paragraph)'; ta.value=jDraft.text||'';
-    ta.oninput=()=>{ jDraft.text=ta.value; };
+    ta.oninput=()=>{ jDraft.text=ta.value; saveDraft(); }; ta.addEventListener('blur',flushDraft);
     const expand=el('button','ghost jexpand','⤢ Full screen'); expand.type='button'; expand.title='Open a larger editor';
     expand.onclick=()=>openEntryEditor({ date:jDraft.date, text:ta.value, mood:jDraft.mood||0, prompt:JPROMPTS[jDraft.pIdx], fromDraft:true });
     compose.appendChild(fmtToolbar(ta,[expand])); compose.appendChild(ta); autoGrow(ta,110);
+    if((jDraft.text||'').trim()) compose.appendChild(tx('div','small jsaved','Draft saved in this note. It stays here until you add it.'));
     const actions=el('div','jactions');
-    actions.appendChild(moodPicker(jDraft.mood||0,v=>{ jDraft.mood=v; }));
+    actions.appendChild(moodPicker(jDraft.mood||0,v=>{ jDraft.mood=v; saveDraft(); }));
     const sp=el('span'); sp.style.flex='1'; actions.appendChild(sp);
     const saveBtn=el('button','primary','Add entry');
     saveBtn.onclick=()=>{ const t=ta.value.trim(); if(!t){ ta.focus(); return; }
       data.entries=data.entries||[]; data.entries.push({id:id(), date:jDraft.date, text:t, mood:jDraft.mood||0, prompt:JPROMPTS[jDraft.pIdx]});
-      jDraft={}; persist(); render(); };
+      jDraft={}; delete data.jdraft; persist(); render(); };
     ta.addEventListener('keydown',ev=>{ if((ev.ctrlKey||ev.metaKey)&&ev.key==='Enter'){ ev.preventDefault(); saveBtn.click(); } });
     actions.appendChild(saveBtn); compose.appendChild(actions);
     wrap.appendChild(compose);
@@ -2653,20 +2670,30 @@ const App = (function () {
     wrap.appendChild(search); wrap.appendChild(list); renderJournalList(list);
     return wrap;
   }
+  // Drafts are saved into the note as you type (not as Undo steps), and written out at once when you leave the text box.
+  function saveDraft(){ if(!data) return; if((jDraft.text||'').trim()) data.jdraft={ text:jDraft.text, date:jDraft.date, mood:jDraft.mood||0, pIdx:jDraft.pIdx||0 }; else delete data.jdraft; dirty=true; saveOut(); }
+  function flushDraft(){ if(dirty&&!readOnlyWhy) SNBridge.flushNow(); }
   function openEntry(eid){ const e=(data.entries||[]).find(x=>x.id===eid); if(!e) return; openEntryEditor({ id:e.id, date:e.date, text:e.text, mood:e.mood, prompt:e.prompt }); }
   // One large editor for writing new entries and editing old ones.
   function openEntryEditor(o){
     o=o||{}; const existing=o.id?(data.entries||[]).find(x=>x.id===o.id):null;
     let date=goodDate(o.date)&&o.date<=todayStr()?o.date:todayStr(), mood=o.mood||0; const start=String(o.text||'');
+    const je=existing&&data.jedit&&data.jedit.id===existing.id?data.jedit:null;   // unsaved changes from last time
+    if(je){ if(goodDate(je.date)&&je.date<=todayStr()) date=je.date; mood=je.mood||0; }
+    // Save what you type as you go: a new reflection goes to the Journal draft, changes to an old one to data.jedit.
+    const owns=!existing&&(!!o.fromDraft||!(jDraft.text||'').trim());   // a new reflection uses the Journal draft unless that already holds other writing
+    const keep=()=>{ if(existing){ if(ta.value!==existing.text||date!==existing.date||mood!==(existing.mood||0)) data.jedit={ id:existing.id, text:ta.value, date, mood }; else delete data.jedit; dirty=true; saveOut(); }
+      else if(owns){ jDraft.text=ta.value; jDraft.date=date; jDraft.mood=mood; if(o.prompt&&JPROMPTS.includes(o.prompt)) jDraft.pIdx=JPROMPTS.indexOf(o.prompt); saveDraft(); } };
     const ov=el('div','overlay'); ov.style.display='flex'; ov.style.zIndex='125';
     const box=el('div','modal jeditor');
     const head=el('div','modal-head'); head.appendChild(el('strong',null,existing?'Edit reflection':'New reflection'));
     const hsp=el('span'); hsp.style.flex='1'; head.appendChild(hsp);
-    head.appendChild(dateInput(date,v=>{ date=v; }));
+    head.appendChild(dateInput(date,v=>{ date=v; keep(); }));
     const close=el('button','iconbtn','✕'); close.type='button'; close.setAttribute('aria-label','Close'); head.appendChild(close);
     const body=el('div','modal-body');
     if(o.prompt) body.appendChild(el('div','small','💭 '+esc(o.prompt)));
-    const ta=el('textarea','jbig'); ta.value=start; ta.placeholder='Write freely. Enter twice for a new paragraph.';
+    const ta=el('textarea','jbig'); ta.value=je?je.text:start; ta.placeholder='Write freely. Enter twice for a new paragraph.';
+    if(je) body.appendChild(tx('div','small jsaved','Your unsaved changes from last time are back. Save to keep them, or Cancel to discard them.'));
     const preview=el('div','md jpreview'); preview.style.display='none';
     const wc=el('span','small');
     const pv=el('button','ghost','Preview'); pv.type='button';
@@ -2674,8 +2701,8 @@ const App = (function () {
       preview.style.display=on?'':'none'; ta.style.display=on?'none':''; pv.textContent=on?'Write':'Preview'; if(!on) ta.focus(); };
     body.appendChild(fmtToolbar(ta,[wc,pv])); body.appendChild(ta); body.appendChild(preview);
     const fit=autoGrow(ta,Math.round(Math.max(220,window.innerHeight*0.45)));
-    const upd=()=>{ wc.textContent=wordCount(ta.value)+' words'; }; ta.addEventListener('input',upd); upd();
-    body.appendChild(moodPicker(mood,v=>{ mood=v; }));
+    const upd=()=>{ wc.textContent=wordCount(ta.value)+' words'; }; ta.addEventListener('input',upd); upd(); ta.addEventListener('input',keep); ta.addEventListener('blur',flushDraft);
+    body.appendChild(moodPicker(mood,v=>{ mood=v; keep(); }));
     body.appendChild(el('div','small jhint','Shorthand: **bold** · *italic* · # heading · - list · 1. list · &gt; quote'));
     const foot=el('div','modal-foot');
     const left=el('span');
@@ -2686,13 +2713,14 @@ const App = (function () {
     const save=el('button','primary','Save'); save.type='button'; save.title='Save (Ctrl/Cmd+Enter)';
     right.appendChild(cancel); right.appendChild(save); foot.appendChild(left); foot.appendChild(right);
     const dirtyNow=()=>ta.value!==start || (existing && (date!==existing.date || mood!==(existing.mood||0)));
-    const tryClose=()=>{ if(dirtyNow() && ta.value.trim()){ uiConfirm('Discard your changes?', ()=>ov.remove(), 'Discard'); } else ov.remove(); };
+    // Closing a new reflection keeps it as the Journal draft. Closing changes to an old one asks first, and Discard really discards.
+    const discard=()=>{ if(existing){ delete data.jedit; dirty=true; saveOut(); } ov.remove(); render(); };
+    const tryClose=()=>{ if(owns){ ov.remove(); render(); return; } if(dirtyNow()&&ta.value.trim()) uiConfirm('Discard your changes?', discard, 'Discard'); else discard(); };
     close.onclick=tryClose; cancel.onclick=tryClose;
     save.onclick=()=>{ const t=ta.value.trim();
       if(!t){ if(existing) uiConfirm('This entry is empty. Delete it?', ()=>{ data.entries=data.entries.filter(x=>x.id!==existing.id); persist(); ov.remove(); render(); }); else ta.focus(); return; }
-      if(existing){ existing.text=t; existing.date=date; existing.mood=mood; }
-      else { data.entries=data.entries||[]; data.entries.push({ id:id(), date, text:t, mood, prompt:o.prompt||'' }); }
-      if(o.fromDraft) jDraft={};
+      if(existing){ existing.text=t; existing.date=date; existing.mood=mood; delete data.jedit; }
+      else { data.entries=data.entries||[]; data.entries.push({ id:id(), date, text:t, mood, prompt:o.prompt||'' }); if(owns){ jDraft={}; delete data.jdraft; } }
       persist(); ov.remove(); render(); if(o.onSaved) o.onSaved(); };
     box.addEventListener('keydown',ev=>{ if((ev.ctrlKey||ev.metaKey)&&ev.key==='Enter'){ ev.preventDefault(); save.click(); } else if(ev.key==='Escape'){ ev.preventDefault(); ev.stopPropagation(); tryClose(); } });
     box.appendChild(head); box.appendChild(body); box.appendChild(foot); ov.appendChild(box); document.body.appendChild(ov);
@@ -2911,22 +2939,32 @@ const App = (function () {
     const mo=d=>d.toLocaleDateString(undefined,{month:'short'});
     let s=mo(a)+' '+a.getDate()+' – '+(a.getMonth()===b.getMonth()?'':mo(b)+' ')+b.getDate();
     if(b.getFullYear()!==thisYr) s+=', '+b.getFullYear(); return s; }
-  function trainGoal(){ const st=settings(); return { min:+st.goalMin||0, dist:+st.goalDist||0 }; }
+  // Weekly goal. Linked to Cycling Coach: the riding time its plan has for that week (from the summary it last sent),
+  // measured against the habit its rides go to. Not linked: the goal you set yourself (Training → Weekly goal).
+  function coachLinked(){ const s=coachPeek().sum; return !!coachCode()||!!(s&&!s.demo); }
+  function coachWeekPlan(ws){ const s=coachPeek().sum; if(!s||s.demo) return null; const end=addDays(ws,6), byDay=Object.create(null);
+    (s.past||[]).forEach(p=>{ if(p.d>=ws&&p.d<=end&&p.pm!=null) byDay[p.d]=+p.pm||0; });
+    (s.up||[]).forEach(u=>{ if(u.d>=ws&&u.d<=end) byDay[u.d]=+u.min||0; });
+    if(s.today&&s.today>=ws&&s.today<=end&&byDay[s.today]===undefined&&s.tw&&s.tw.min) byDay[s.today]=+s.tw.min||0;
+    const days=Object.keys(byDay); if(!days.length) return null; const min=days.reduce((a,d)=>a+byDay[d],0); return min>0?{ min, days:days.length }:null; }
+  function weekGoal(ws){ if(coachLinked()){ const p=coachWeekPlan(ws); return { min:p?p.min:0, dist:0, src:'coach' }; }
+    const st=settings(); return { min:+st.goalMin||0, dist:+st.goalDist||0, src:'you' }; }
+  function goalVolume(ws,g){ const ch=coachHabit(); return weekVolume(ws,(g.src==='coach'&&ch)?[ch]:undefined); }
   function goalMet(v,g){ if(!g.min&&!g.dist) return null; return (!g.min||v.m>=g.min)&&(!g.dist||v.d>=g.dist); }
   function goalBar(label,cur,goal,fmt){ const pct=Math.min(100,Math.round(cur/goal*100)); const row=el('div','tg-row');
     row.appendChild(el('div','tg-lbl',esc(label)));
     const tr=el('div','tg-track'); const f=el('span'); f.style.width=pct+'%'; if(cur>=goal) f.classList.add('met'); tr.appendChild(f); row.appendChild(tr);
     row.appendChild(el('div','tg-val',esc(fmt(cur)+' / '+fmt(goal))+(cur>=goal?' ✓':'')));
     row.title=label+': '+pct+'% of weekly goal'; return row; }
-  function goalBars(v,g){ const box=el('div','tg'); if(g.min) box.appendChild(goalBar('Time',v.m,g.min,fmtHours)); if(g.dist) box.appendChild(goalBar('Distance',v.d,g.dist,fmtDist)); return box; }
+  function goalBars(v,g){ const box=el('div','tg'); if(g.min) box.appendChild(goalBar(g.src==='coach'?'Plan':'Time',v.m,g.min,fmtHours)); if(g.dist) box.appendChild(goalBar('Distance',v.d,g.dist,fmtDist)); return box; }
   // compact card on Today (only when a goal is set)
-  function trainingGoalCard(){ const g=trainGoal(); if((!g.min&&!g.dist)||!workoutHabits().length) return null;
-    const ws=startOfWeek(todayStr()); const v=weekVolume(ws); const card=el('div','tgcard');
+  function trainingGoalCard(){ const ws=startOfWeek(todayStr()); const g=weekGoal(ws); if((!g.min&&!g.dist)||!workoutHabits().length) return null;
+    const v=goalVolume(ws,g); const card=el('div','tgcard');
     const top=el('div','tg-top'); top.appendChild(el('span',null,'Training this week')); top.appendChild(el('span','small',esc(fmtRange(ws)))); card.appendChild(top);
     card.appendChild(goalBars(v,g)); card.title='Open Training'; card.onclick=()=>{ data.ui.view='training'; saveOut(); render(); };
     return card; }
   function openGoalEditor(){
-    const g=trainGoal(); const ov=el('div','overlay'); ov.style.display='flex'; ov.style.zIndex='115';
+    const st0=settings(), g={ min:+st0.goalMin||0, dist:+st0.goalDist||0 }; const ov=el('div','overlay'); ov.style.display='flex'; ov.style.zIndex='115';
     const box=el('div','modal'); box.style.maxWidth='380px';
     const head=el('div','modal-head','<strong style="flex:1">🎯 Weekly training goal</strong>');
     const close=el('button','iconbtn','✕'); close.setAttribute('aria-label','Close'); close.onclick=()=>ov.remove(); head.appendChild(close);
@@ -2948,12 +2986,12 @@ const App = (function () {
     const wrap=el('div','training'); const sh=workoutHabits();
     const hdr=el('div'); hdr.style.cssText='display:flex; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;';
     hdr.appendChild(el('div','viewhead','Training')); const sp=el('span'); sp.style.flex='1'; hdr.appendChild(sp);
-    if(sh.length){ const gb=el('button','ghost','🎯 Weekly goal'); gb.style.fontSize='13px'; gb.onclick=openGoalEditor; hdr.appendChild(gb); }
+    if(sh.length&&!coachLinked()){ const gb=el('button','ghost','🎯 Weekly goal'); gb.style.fontSize='13px'; gb.onclick=openGoalEditor; hdr.appendChild(gb); }
     const imp=el('button','ghost','⤓ Import Garmin CSV'); imp.style.fontSize='13px'; imp.onclick=openImport; hdr.appendChild(imp);
     wrap.appendChild(hdr);
     const ctc=coachTrainingCard(); if(ctc) wrap.appendChild(ctc);
     if(!sh.length){ wrap.appendChild(el('div','empty','No workout habits yet. Open a habit → ✎ Edit and tick “Track workout stats” (or import a Garmin CSV above) — then log distance / time / RPE from the 🏋️ button on Today. Totals roll up here.')); return wrap; }
-    const today=todayStr(); const wkStart=startOfWeek(today); const g=trainGoal();
+    const today=todayStr(); const wkStart=startOfWeek(today); const g=weekGoal(wkStart);
     const thisWk=weekVolume(wkStart), lastWk=weekVolume(addDays(wkStart,-7));
     // this week
     const summary=el('div','tr-summary');
@@ -2961,11 +2999,14 @@ const App = (function () {
     const big=el('div','trs-row');
     [[fmtHours(thisWk.m),'time'],[fmtDist(thisWk.d),'distance'],[String(thisWk.c),thisWk.c===1?'session':'sessions']].forEach(([v,l])=>{ const b=el('div','trs-stat'); b.appendChild(el('div','trs-big',esc(v))); b.appendChild(tx('div','small',l)); big.appendChild(b); });
     summary.appendChild(big);
-    if(g.min||g.dist) summary.appendChild(goalBars(thisWk,g));
+    if(g.min||g.dist){ summary.appendChild(goalBars(goalVolume(wkStart,g),g));
+      if(g.src==='coach') summary.appendChild(tx('div','small','Goal: the riding time in Cycling Coach’s plan for this week'+(coachHabit()?(', counted from '+coachHabit().name):'')+'.')); }
+    else if(g.src==='coach') summary.appendChild(tx('div','small','No plan from Cycling Coach for this week yet. Your weekly goal comes from its plan.'));
     else { const set=el('button','jmore','🎯 Set a weekly goal'); set.onclick=openGoalEditor; summary.appendChild(set); }
     summary.appendChild(tx('div','small','Last week ('+(fmtRange(addDays(wkStart,-7)))+'): '+fmtHours(lastWk.m)+' · '+fmtDist(lastWk.d)+' · '+lastWk.c+' session'+(lastWk.c===1?'':'s')));
     const at=allTimeTotals(); if(at.count) summary.appendChild(tx('div','small','All-time: '+at.count+' workouts · '+fmtHours(at.min)+' · '+fmtDist(at.dist)));
     wrap.appendChild(summary);
+    const jc=journeyCard(); if(jc) wrap.appendChild(jc);
     // weekly volume: one dated row per week, time and distance as separate columns (each on its own scale)
     const volHdr=el('div'); volHdr.style.cssText='display:flex; align-items:center; gap:8px; margin-bottom:6px;';
     volHdr.appendChild(el('div','tr-sec','Weekly volume')); const vsp=el('span'); vsp.style.flex='1'; volHdr.appendChild(vsp);
@@ -2977,7 +3018,7 @@ const App = (function () {
     const th=el('div','tw-row tw-head'); th.setAttribute('role','row');
     ['Week','Time','Distance','Sessions'].forEach((t,i)=>{ const c=tx('div','tw-c'+i,t); c.setAttribute('role','columnheader'); th.appendChild(c); }); tbl.appendChild(th);
     weeks.forEach(x=>{ const row=el('div','tw-row'+(x.cur?' cur':'')); row.setAttribute('role','row');
-      const met=goalMet(x,g);
+      const gw=weekGoal(x.ws), met=goalMet(goalVolume(x.ws,gw),gw);
       const lbl=el('div','tw-c0'); lbl.textContent=fmtRange(x.ws); if(x.cur) lbl.appendChild(el('span','tw-tag','so far'));
       if(met===true){ const t=el('span','tw-met','✓'); t.title='Weekly goal met'; lbl.appendChild(t); }
       const cell=(v,max,txt,cls)=>{ const c=el('div',cls); const bar=el('div','tw-bar'); const f=el('span'); f.style.width=(v?Math.max(2,Math.round(v/max*100)):0)+'%'; bar.appendChild(f); c.appendChild(bar); c.appendChild(el('div','tw-v',esc(txt))); return c; };
@@ -3097,6 +3138,7 @@ const App = (function () {
     $('#h_down').onclick=()=>{ if(editingId) moveHabit(editingId,1); };
     // roll the Today view over to the new day automatically if left open past midnight
     setInterval(()=>{ if(data && lastRenderDay && todayStr()!==lastRenderDay) render(); }, 60000);
+    funWire();
   }
 
   function openArchived(){
@@ -3285,32 +3327,26 @@ const App = (function () {
     persist(); render(); }
   function shortDay(iso){ return new Date(iso+'T00:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}); }
 
-  /* -- release B: "Followed the plan" habit, XP bonus, Training card, optional recovery numbers -- */
-  const PLAN_BONUS_XP=5, PLAN_LONG_MIN=120;
+  /* -- release B: "Followed the plan" habit, Training card, optional recovery numbers -- */
   function planHabit(){ return data&&data.habits.find(h=>h.auto==='coach')||null; }
   // Fills the plan habit from the coach's verdict for each past day:
-  // followed (and planned rest days the coach tracked) -> ticked; excused (sick/away) -> rest day, no XP, streak kept;
+  // followed (and planned rest days the coach tracked) -> ticked; excused (sick/away) -> rest day, streak kept;
   // partial / missed -> unticked; not tracked (null) -> left alone.
   function applyPlan(sum){
     const c=coachObj(); const today=todayStr();
-    c.hard=c.hard||{}; (sum.up||[]).forEach(u=>{ if(u.hard) c.hard[u.d]=1; else if(u.d>=today) delete c.hard[u.d]; });
+    delete c.hard; delete c.bonus;   // were for the XP bonus, removed in 1.33
     let h=planHabit(); if(h&&!h.archived) delete c.planOff;   // unarchiving it turns tracking back on
     if(!h&&c.planHabit){ c.planOff=true; delete c.planHabit; }        // you deleted it: don't bring it back
     if(!h&&!c.planOff){ h={ id:id(), name:'Followed the plan', icon:'🎯', color:'#30a46c', schedule:{type:'daily'}, track:'check', goal:1, unit:'', workout:false, archived:false, auto:'coach', createdAt:new Date().toISOString() };
       data.habits.push(h); }
-    if(h&&!c.planOff){ c.planHabit=h.id; c.bonus=c.bonus||{};
+    if(h&&!c.planOff){ c.planHabit=h.id;
       (sum.past||[]).forEach(p=>{ if(!goodDate(p.d)||p.d>=today) return;
         let st=p.st; const rest=!!(p.pt&&/^rest/i.test(p.pt)&&!p.pm); if(st==null&&rest&&p.pt!=null) st='followed';
-        if(st==='followed') setLog(h,p.d,true); else if(st==='excused') setLog(h,p.d,'skip'); else if(st==='partial'||st==='missed') setLog(h,p.d,false);
-        if(st==='followed'&&!rest&&(c.hard[p.d]||(p.pm||0)>=PLAN_LONG_MIN)) c.bonus[p.d]=c.hard[p.d]?'hard':'long'; else if(st!=null) delete c.bonus[p.d]; });
-      if(!Object.keys(c.bonus).length) delete c.bonus; }
-    const cut=addDays(today,-30); Object.keys(c.hard).forEach(d=>{ if(d<cut) delete c.hard[d]; }); if(!Object.keys(c.hard).length) delete c.hard;
+        if(st==='followed') setLog(h,p.d,true); else if(st==='excused') setLog(h,p.d,'skip'); else if(st==='partial'||st==='missed') setLog(h,p.d,false); }); }
   }
-  // Bonus XP for followed hard or long sessions; derived from the log, so Undo stays consistent.
-  function coachBonusXP(){ const b=coachPeek().bonus, h=planHabit(); if(!b||!h) return 0; let n=0; Object.keys(b).forEach(d=>{ if(isDoneOn(h,d)) n++; }); return n*PLAN_BONUS_XP; }
   function planLongest(){ const h=planHabit(); return h?longestStreak(h):0; }
   function setPlanTracking(on){ const c=coachObj(); const h=planHabit();
-    if(on){ delete c.planOff; if(h) h.archived=false; } else { c.planOff=true; if(h) h.archived=true; }   // archiving keeps its history and XP
+    if(on){ delete c.planOff; if(h) h.archived=false; } else { c.planOff=true; if(h) h.archived=true; }   // archiving keeps its history
     persist(); render(); }
   function planStatusWord(st){ return {followed:'followed ✓', partial:'partly followed', missed:'missed', excused:'excused (sick or away)'}[st]||'not tracked'; }
   function planRow(h){
@@ -3538,8 +3574,7 @@ const App = (function () {
     const sum=sanSummary(sumToFeed(co.sum)); if(sum) o.sum=sum;
     if(goodId(co.habitId)) o.habitId=co.habitId; if(goodId(co.autoHabit)) o.autoHabit=co.autoHabit; if(co.v===2) o.v=2;
     if(goodId(co.planHabit)) o.planHabit=co.planHabit; if(co.planOff===true) o.planOff=true; if(co.recOn===true) o.recOn=true;
-    { const bn=pickDateMap(co.bonus,v=>(v==='hard'||v==='long')?v:undefined); if(bn) o.bonus=bn; const hd2=pickDateMap(co.hard,v=>v?1:undefined); if(hd2) o.hard=hd2;
-      if(o.recOn){ const rc=pickDateMap(co.rec,v=>{ const x=cObj(v); if(!x) return undefined; const r={}; const a=cNum(x.hrv,1,400), b=cNum(x.rhr,20,250), s=cNum(x.sleep,0,24);
+    { if(o.recOn){ const rc=pickDateMap(co.rec,v=>{ const x=cObj(v); if(!x) return undefined; const r={}; const a=cNum(x.hrv,1,400), b=cNum(x.rhr,20,250), s=cNum(x.sleep,0,24);
         if(a!=null) r.hrv=a; if(b!=null) r.rhr=b; if(s!=null) r.sleep=s; return Object.keys(r).length?r:undefined; }); if(rc) o.rec=rc; } }
     if(cObj(co.kept)){ const k={}; Object.keys(co.kept).slice(0,3000).forEach(id=>{ if(rideIdOk(id)&&goodDate(co.kept[id])) k[id]=co.kept[id]; }); if(Object.keys(k).length) o.kept=k; }
     const hd=pickDateMap(co.held,v=>{ const x=cObj(v); if(!x) return undefined; const dist=cNum(x.dist,0,100000), min=cNum(x.min,0,100000);
@@ -3655,7 +3690,7 @@ const App = (function () {
       body.appendChild(tx('div','small','Each cycling ride from the coach adds its distance, time and average power to that habit’s workout log, once. It doesn’t tick the habit, and days you entered or edited yourself are never changed unless you choose below.'));
       const sw=(label,checked,on)=>{ const l=el('label','opt-check'); l.style.cssText='display:flex; align-items:flex-start; gap:8px; font-size:13px; font-weight:400; cursor:pointer;';
         const cb=el('input'); cb.type='checkbox'; cb.checked=checked; cb.style.cssText='width:auto; margin:2px 0 0;'; cb.onchange=()=>{ on(cb.checked); draw(); }; l.appendChild(cb); l.appendChild(tx('span',null,label)); body.appendChild(l); };
-      sw('Track a “Followed the plan” habit: ticked for each day you followed the plan (planned rest days count), 10 XP a day plus 5 for a hard or long (2 h+) session. Sick or away days don’t break the streak and earn nothing.', !coachPeek().planOff, on=>{ setPlanTracking(on); if(on&&coachCode()) coachSync(true).then(draw); });
+      sw('Track a “Followed the plan” habit: ticked for each day you followed the plan (planned rest days count). Sick or away days don’t break the streak.', !coachPeek().planOff, on=>{ setPlanTracking(on); if(on&&coachCode()) coachSync(true).then(draw); });
       sw('Keep sleep, HRV and resting heart rate for the last 14 days and show them in Insights (only if Cycling Coach sends them).', !!coachPeek().recOn, on=>{ setRecovery(on); if(on&&coachCode()) coachSync(true).then(draw); });
       const held=coachPeek().held||{}, hDays=Object.keys(held).sort().reverse(), hh=coachHabit();
       if(hDays.length&&hh){
@@ -4246,8 +4281,7 @@ const App = (function () {
   /* ---- Decision journal ----
      Write down a decision, what you expect to happen and how sure you are (1–99%), and a review date.
      On that date Today asks what happened. Insights scores calibration with the Brier score.
-     Reviewing earns XP; the score itself never does, so there is nothing to game. */
-  const XP_PER_REVIEW=15;
+     Nothing is scored for you to game: the badges count reviews, not how well calibrated you are. */
   const OUTCOME_LABEL={ yes:'✓ Happened', no:'✗ Didn’t happen', unclear:'? Can’t tell' };
   let journalTab='reflections';
   function decisions(){ return (data&&data.decisions)||[]; }
@@ -4740,68 +4774,202 @@ const App = (function () {
     card.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); goEs(); } };
     return card; }
 
-  /* ---- Comeback mode: a habit that has gone quiet gets a fresh start, not a broken streak ----
-     Everything is worked out from your own log, ratings and journal in this note; nothing is sent anywhere. */
-  const QUIET_DAYS=14, XP_PER_RESTART=30;
-  let comebackFocus=null;
-  function doneDates(h){ const m=data.log[h.id]||{}; return Object.keys(m).filter(d=>isDoneOn(h,d)).sort(); }
-  // Quiet: done at least 3 times before, last done 14+ days ago.
-  function quietInfo(h){ if(!h||h.auto||h.archived) return null; const today=todayStr(), dd=doneDates(h); if(dd.length<3) return null;
-    const last=dd[dd.length-1]; if(last>=today) return null; const gap=daysBetweenISO(last,today); return gap>=QUIET_DAYS?{ last, gap, total:dd.length }:null; }
-  // Restarts: completions that come 14+ days after the previous one (with 3+ before). Derived from the log, so Undo stays consistent.
-  function restartsOf(h){ const dd=doneDates(h), out=[]; for(let i=3;i<dd.length;i++) if(daysBetweenISO(dd[i-1],dd[i])>=QUIET_DAYS) out.push(dd[i]); return out; }
-  function restartXP(){ let n=0; data.habits.forEach(h=>{ if(!h.auto) n+=restartsOf(h).length; }); return n*XP_PER_RESTART; }
-  // The comeback after the latest restart: completions since then, for up to 4 weeks.
-  function comebackRun(h){ if(!h||h.auto||h.archived) return null; const r=restartsOf(h); if(!r.length) return null; const start=r[r.length-1];
-    if(daysBetweenISO(start,todayStr())>28) return null; return { start, n:doneDates(h).filter(d=>d>=start).length }; }
-  function cbData(){ data.comeback=data.comeback||{}; return data.comeback; }
-  function cbPlan(h){ const p=((data.comeback||{}).plan||{})[h.id]; return (p&&p>=todayStr())?p:null; }
-  function cbSnoozed(h){ const s=((data.comeback||{}).snooze||{})[h.id]; return !!(s&&s>todayStr()); }
-  function tidyComeback(src){ const c=cObj(src); if(!c) return undefined; const o={};
-    ['plan','snooze'].forEach(k=>{ const m=cObj(c[k]); if(!m) return; const out=Object.create(null); Object.keys(m).slice(0,500).forEach(hid=>{ if(goodId(hid)&&goodDate(m[hid])) out[hid]=m[hid]; }); if(Object.keys(out).length) o[k]=out; });
-    return Object.keys(o).length?o:undefined; }
-  function cbSet(kind,h,date){ const c=cbData(); c[kind]=c[kind]||{}; if(date) c[kind][h.id]=date; else delete c[kind][h.id]; if(!Object.keys(c[kind]).length) delete c[kind]; if(!Object.keys(c).length) delete data.comeback; persist(); render(); }
-  // Fresh-start days: today, tomorrow, the coming Monday, the 1st of next month (people start more readily at new beginnings).
-  function cbStartDays(){ const t=todayStr(), out=[[t,'Today'],[addDays(t,1),'Tomorrow']];
-    const dow=new Date(t+'T00:00:00').getDay(); const mon=addDays(t,((8-dow)%7)||7); if(!out.some(x=>x[0]===mon)) out.push([mon,'Monday']);
-    const d=new Date(t+'T00:00:00'); const first=toISODate(new Date(d.getFullYear(),d.getMonth()+1,1)); if(!out.some(x=>x[0]===first)) out.push([first,new Date(first+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})]);
+  /* ---- Fun extras (1.33): a thought for today, on this day, journeys, surprises and secret badges ----
+     All worked out from this note; nothing is fetched or sent anywhere. Quotes are fixed text in this file. */
+  // Every quote is checked against its published source (book, letter or newspaper named in s).
+  const QUOTES=[
+    { t:'Going to the mountains is going home.', a:'John Muir', s:'Our National Parks (1901), ch. 1' },
+    { t:'Climb the mountains and get their good tidings. Nature’s peace will flow into you as sunshine flows into trees.', a:'John Muir', s:'Our National Parks (1901), p. 56' },
+    { t:'One day’s exposure to mountains is better than cartloads of books.', a:'John Muir', s:'John of the Mountains (1938), p. 95' },
+    { t:'Another glorious day, the air as delicious to the lungs as nectar to the tongue.', a:'John Muir', s:'My First Summer in the Sierra (1911), p. 231' },
+    { t:'In every walk with Nature one receives far more than he seeks.', a:'John Muir', s:'Steep Trails (1919), ch. 9' },
+    { t:'Come to the woods, for here is rest.', a:'John Muir', s:'John of the Mountains (1938), p. 235' },
+    { t:'The clearest way into the Universe is through a forest wilderness.', a:'John Muir', s:'John of the Mountains (1938), p. 313' },
+    { t:'I only went out for a walk, and finally concluded to stay out till sundown, for going out, I found, was really going in.', a:'John Muir', s:'John of the Mountains (1938), p. 439' },
+    { t:'Oh, these vast, calm, measureless mountain days, inciting at once to work and rest!', a:'John Muir', s:'My First Summer in the Sierra (1911), ch. 2' },
+    { t:'This grand show is eternal. It is always sunrise somewhere.', a:'John Muir', s:'John of the Mountains (1938), p. 438' },
+    { t:'Nature is always lovely, invincible, glad, whatever is done and suffered by her creatures.', a:'John Muir', s:'John of the Mountains (1938), p. 337' },
+    { t:'Only by going alone in silence, without baggage, can one truly get into the heart of the wilderness.', a:'John Muir', s:'Letter to his wife, Louie, July 1888 (Life and Letters of John Muir, 1924, ch. 15)' },
+    { t:'Wander here a whole summer, if you can.', a:'John Muir', s:'Our National Parks (1901), ch. 1' },
+    { t:'Every leaf seems to speak.', a:'John Muir', s:'John of the Mountains (1938), p. 295' },
+    { t:'Few are altogether deaf to the preaching of pine trees.', a:'John Muir', s:'Sierra Club Bulletin, vol. 1 no. 7 (1896)' },
+    { t:'The snow is melting into music.', a:'John Muir', s:'John of the Mountains (1938), p. 107' },
+    { t:'Surely all God’s people, however serious or savage, great or small, like to play.', a:'John Muir', s:'The Story of My Boyhood and Youth (1913)' },
+    { t:'From the right point of view, every storm and every drop in it is a rainbow.', a:'Henry David Thoreau', s:'Journal, 11 December 1855' },
+    { t:'Morning brings back the heroic ages.', a:'Henry David Thoreau', s:'Walden (1854), “Where I Lived, and What I Lived For”' },
+    { t:'Morning is when I am awake and there is a dawn in me.', a:'Henry David Thoreau', s:'Walden (1854), “Where I Lived, and What I Lived For”' },
+    { t:'To be awake is to be alive.', a:'Henry David Thoreau', s:'Walden (1854), “Where I Lived, and What I Lived For”' },
+    { t:'Simplify, simplify.', a:'Henry David Thoreau', s:'Walden (1854), “Where I Lived, and What I Lived For”' },
+    { t:'In the morning when thou risest unwillingly, let this thought be present—I am rising to the work of a human being.', a:'Marcus Aurelius', s:'Meditations, Book 5 (George Long’s translation)' },
+    { t:'Give thyself time to learn something new and good, and cease to be whirled around.', a:'Marcus Aurelius', s:'Meditations, Book 2 (George Long’s translation)' },
+    { t:'Do not act as if thou wert going to live ten thousand years.', a:'Marcus Aurelius', s:'Meditations, Book 4 (George Long’s translation)' },
+    { t:'Occupy thyself with few things, says the philosopher, if thou wouldst be tranquil.', a:'Marcus Aurelius', s:'Meditations, Book 4 (George Long’s translation)' },
+    { t:'Be cheerful also, and seek not external help nor the tranquility which others give.', a:'Marcus Aurelius', s:'Meditations, Book 3 (George Long’s translation)' },
+    { t:'Get a bicycle. You will not regret it, if you live.', a:'Mark Twain', s:'“Taming the Bicycle” (published 1917)' },
+    { t:'Afoot and light-hearted I take to the open road,\nHealthy, free, the world before me,\nThe long brown path before me leading wherever I choose.', a:'Walt Whitman', s:'“Song of the Open Road”, section 1, Leaves of Grass' },
+    { t:'Traveling with me you find what never tires.', a:'Walt Whitman', s:'“Song of the Open Road”, section 9, Leaves of Grass' },
+    { t:'I did not know I held so much goodness.', a:'Walt Whitman', s:'“Song of the Open Road”, section 5, Leaves of Grass' },
+    { t:'Let me tell you what I think of bicycling. I think it has done more to emancipate women than anything else in the world.', a:'Susan B. Anthony', s:'Interview with Nellie Bly, “Champion of Her Sex”, New York World, 2 February 1896, p. 10' },
+    { t:'Life is like riding a bicycle. To keep your balance you must keep moving.', a:'Albert Einstein', s:'Letter to his son Eduard, 5 February 1930, as translated in Walter Isaacson, Einstein: His Life and Universe (2007), p. 367' },
+  ];
+  const QUOTE_EPOCH='2026-01-01';
+  // A fixed shuffle per pass through the list, so no quote repeats until all have been shown.
+  function seededOrder(n,seed){ let x=(seed*2654435761+12345)>>>0; const rnd=()=>{ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; return x/4294967296; };
+    const a=Array.from({length:n},(_,i)=>i); for(let i=n-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+  function quoteFor(iso){ const n=QUOTES.length, k=daysBetweenISO(QUOTE_EPOCH,iso); const pass=Math.floor(k/n), i=((k%n)+n)%n; return QUOTES[seededOrder(n,pass+1000)[i]]; }
+
+  // On this day: the same date in earlier years, from your own log, workouts and journal.
+  function onThisDay(iso){ const out=[]; const y=+iso.slice(0,4), md=iso.slice(4);
+    for(let back=1; back<=10 && out.length<2; back++){ const d=(y-back)+md; if(!goodDate(d)) continue;
+      const parts=[]; const wo=[];
+      data.habits.forEach(h=>{ const m=metricOf(h.id,d); if(m&&((+m.dist>0)||(+m.min>0))) wo.push(h.name+' '+[+m.dist>0?fmtDist(m.dist):'', +m.min>0?fmtDur(m.min):''].filter(Boolean).join(', ')); });
+      if(wo.length) parts.push(wo.slice(0,2).join(' · '));
+      const done=data.habits.filter(h=>!h.auto&&isDoneOn(h,d)).length; if(done) parts.push(done+' habit'+(done===1?'':'s')+' done');
+      const en=(data.entries||[]).find(e=>e.date===d&&typeof e.text==='string'&&e.text.trim());
+      let said=null; if(en){ const plain=en.text.replace(/[*#>`_]+/g,'').replace(/\s+/g,' ').trim(); said=plain.length>110?plain.slice(0,107)+'…':plain; }
+      if(parts.length||said) out.push({ d, year:y-back, text:parts.join(' · '), said }); }
     return out; }
-  // Your own evidence: how you rated days when you did this habit vs other days (last 180 days), shown only with enough data.
-  function cbEvidence(h){ const today=todayStr(), cut=addDays(today,-180), done=new Set(doneDates(h)); const r=ratings(), mb=moodByDay();
-    const val=d=>{ const x=r[d]; if(x) return x; const y=mb[d]; return (typeof y==='number')?y:null; };
-    let a=[],b=[]; for(let d=today; d>=cut; d=addDays(d,-1)){ const v=val(d); if(v==null) continue; (done.has(d)?a:b).push(v); }
-    if(a.length<5||b.length<5) return null; const ma=a.reduce((s,x)=>s+x,0)/a.length, mbv=b.reduce((s,x)=>s+x,0)/b.length; if(ma-mbv<0.3) return null;
-    return { on:Math.round(ma*10)/10, off:Math.round(mbv*10)/10, n:a.length }; }
-  // A line in your own words from a good day when you did this habit: a journal entry rated 4–5, or that day's note.
-  function cbQuote(h){ const done=new Set(doneDates(h)); const cand=[];
-    (data.entries||[]).forEach(e=>{ if(done.has(e.date)&&e.mood>=4&&typeof e.text==='string'&&e.text.trim().length>=20) cand.push([e.date,e.text]); });
-    const nt=(data.notes||{})[h.id]||{}; Object.keys(nt).forEach(d=>{ if(done.has(d)&&typeof nt[d]==='string'&&nt[d].trim().length>=20) cand.push([d,nt[d]]); });
-    if(!cand.length) return null; cand.sort((x,y)=>y[0].localeCompare(x[0])); const [d,t]=cand[0];
-    const plain=t.replace(/[*#>`_]+/g,'').replace(/\s+/g,' ').trim(); const m=plain.match(/^.{20,160}?[.!?](\s|$)/);
-    return { d, text:m?m[0].trim():(plain.length>160?plain.slice(0,157)+'…':plain) }; }
-  function comebackCard(){
-    const act=data.habits.filter(h=>!h.auto&&!h.archived);
-    const runs=act.map(h=>[h,comebackRun(h)]).filter(x=>x[1]&&x[1].n<5);
-    const quiet=act.map(h=>[h,quietInfo(h)]).filter(x=>x[1]&&!cbSnoozed(x[0])).sort((x,y)=>y[1].total-x[1].total);
-    if(!quiet.length&&!runs.length) return null;
-    const card=el('div','tgcard cb-card'); const top=el('div','tg-top'); top.appendChild(tx('span',null,quiet.length?'Fresh start':'Comeback')); card.appendChild(top);
-    runs.forEach(([h,r])=>card.appendChild(tx('div','cb-line',h.name+': back at it, '+r.n+' done since '+shortDay(r.start)+'. Keep it going.')));
-    if(!quiet.length) return card;
-    const pair=quiet.find(x=>x[0].id===comebackFocus)||quiet[0]; const h=pair[0], q=pair[1]; comebackFocus=h.id;
-    const head=el('div','cb-head'); const ic=el('span','hicon cb-ic',habitIconHTML(h.icon)); ic.style.color=safeColor(h.color,'var(--fg)'); head.appendChild(ic);
-    head.appendChild(tx('span',null,h.name+': '+q.gap+' days since you last did it. That happens. Pick a day to start fresh.')); card.appendChild(head);
-    const plan=cbPlan(h), today=todayStr();
-    if(plan===today) card.appendChild(tx('div','cb-line cb-today','Today’s your fresh start. One easy session is all it takes.'));
-    else if(plan) card.appendChild(tx('div','cb-line','Fresh start planned for '+fmtDate(plan)+'.'));
-    const row=el('div','cb-days'); row.setAttribute('role','group'); row.setAttribute('aria-label','Start '+h.name+' again on');
-    cbStartDays().forEach(([d,l])=>{ const b=tx('button','ghost'+(plan===d?' on':''),l); b.type='button'; b.setAttribute('aria-pressed',String(plan===d)); b.onclick=e=>{ e.stopPropagation(); cbSet('plan',h,d); }; row.appendChild(b); });
-    const not=tx('button','ghost cb-not','Not now'); not.type='button'; not.title='Hide this for a week'; not.onclick=e=>{ e.stopPropagation(); cbSet('snooze',h,addDays(today,7)); }; row.appendChild(not);
-    card.appendChild(row);
-    const ev=cbEvidence(h); if(ev) card.appendChild(tx('div','cb-ev','On days you did it, you rated your day '+ev.on+' on average, vs '+ev.off+' on other days ('+ev.n+' rated days; your own ratings, a pattern rather than proof).'));
-    const qt=cbQuote(h); if(qt){ const p=el('div','cb-quote'); p.appendChild(tx('span','cb-qd','You wrote on '+shortDay(qt.d)+': ')); p.appendChild(tx('q',null,qt.text)); card.appendChild(p); }
-    if(quiet.length>1){ const o=el('div','cb-others'); o.appendChild(tx('span','small','Also quiet: '));
-      quiet.filter(x=>x[0]!==h).slice(0,4).forEach(([hh])=>{ const b=tx('button','linklike',hh.name); b.type='button'; b.onclick=e=>{ e.stopPropagation(); comebackFocus=hh.id; render(); }; o.appendChild(b); }); card.appendChild(o); }
+
+  function quoteCard(){ const today=todayStr(), q=quoteFor(today);
+    const card=el('div','tgcard fun-q'); const top=el('div','tg-top'); top.appendChild(tx('span',null,'A thought for today')); card.appendChild(top);
+    card.appendChild(tx('div','fq-text','“'+q.t+'”'));
+    const by=el('div','fq-by'); by.appendChild(tx('span',null,'— '+q.a+' '));
+    const src=el('details','fq-src'); src.appendChild(tx('summary',null,'Source')); src.appendChild(tx('span',null,q.s)); by.appendChild(src); card.appendChild(by);
+    onThisDay(today).forEach(o=>{ const row=el('div','fq-otd'); row.appendChild(tx('strong',null,'On this day in '+o.year+': ')); if(o.text) row.appendChild(tx('span',null,o.text));
+      if(o.said){ row.appendChild(tx('span',null,(o.text?' · ':'')+'you wrote ')); row.appendChild(tx('q',null,o.said)); } card.appendChild(row); });
     return card; }
+
+  // Journeys: how far all your workouts add up to, measured against famous routes and places (distances are approximate).
+  const JOURNEYS=[
+    { id:'ggb',     mi:1.7,    name:'the Golden Gate Bridge, end to end' },
+    { id:'everest', mi:5.5,    name:'the height of Mount Everest, laid flat' },
+    { id:'alpe',    mi:8.6,    name:'the climb up Alpe d’Huez' },
+    { id:'ventoux', mi:13.4,   name:'Mont Ventoux from Bédoin' },
+    { id:'channel', mi:21,     name:'across the English Channel, Dover to Calais' },
+    { id:'marathon',mi:26.2,   name:'a marathon' },
+    { id:'century', mi:100,    name:'a century ride' },
+    { id:'roubaix', mi:160,    name:'Paris–Roubaix' },
+    { id:'sanremo', mi:180,    name:'Milan–San Remo' },
+    { id:'stp',     mi:200,    name:'Seattle to Portland' },
+    { id:'pbp',     mi:750,    name:'Paris–Brest–Paris' },
+    { id:'lejog',   mi:874,    name:'Land’s End to John o’ Groats by road' },
+    { id:'tdf',     mi:2100,   name:'a typical Tour de France' },
+    { id:'raam',    mi:3000,   name:'Race Across America, coast to coast' },
+    { id:'wall',    mi:5500,   name:'the Ming Great Wall of China' },
+    { id:'oz',      mi:9000,   name:'around Australia on Highway 1' },
+    { id:'panam',   mi:19000,  name:'the Pan-American Highway' },
+    { id:'equator', mi:24901,  name:'around the Earth at the equator' },
+    { id:'moon',    mi:238855, name:'to the Moon' },
+  ];
+  const JOURNEY_IDS=JOURNEYS.map(j=>j.id);
+  function journeyMiles(){ return allTimeTotals().dist; }
+  function journeyState(mi){ const reached=JOURNEYS.filter(j=>mi>=j.mi); const next=JOURNEYS.find(j=>mi<j.mi)||null; return { mi, reached, next, last:reached[reached.length-1]||null }; }
+  function approx(mi){ return 'about '+fmtDist(mi); }
+  function journeyCard(){ const st=journeyState(journeyMiles()); if(st.mi<=0) return null;
+    const card=el('div','tr-summary fun-jr'); card.appendChild(tx('div','tr-sec','Journey'));
+    card.appendChild(tx('div','small','All your workouts add up to '+fmtDist(st.mi)+'.'));
+    if(st.last) card.appendChild(tx('div','cc-line','🚩 You’ve gone as far as '+st.last.name+' ('+approx(st.last.mi)+').'));
+    if(st.next){ const from=st.last?st.last.mi:0, pct=Math.max(0,Math.min(100,Math.round((st.mi-from)/(st.next.mi-from)*100)));
+      const r=el('div','tg-row'); r.appendChild(tx('div','tg-lbl','Next')); const trk=el('div','tg-track'); const f=el('span'); f.style.width=pct+'%'; trk.appendChild(f); r.appendChild(trk);
+      r.appendChild(tx('div','tg-val',fmtDist(st.next.mi-st.mi)+' to go')); card.appendChild(r);
+      card.appendChild(tx('div','small','Next stop: '+st.next.name+' ('+approx(st.next.mi)+').')); }
+    else card.appendChild(tx('div','cc-line','You’ve ridden to the Moon. Nothing left on the list!'));
+    if(st.reached.length>1){ const dt=el('details','fun-stops'); dt.appendChild(tx('summary',null,'Stops so far ('+st.reached.length+')'));
+      const ul=el('ul'); st.reached.slice().reverse().forEach(j=>ul.appendChild(tx('li',null,j.name+' · '+approx(j.mi)))); dt.appendChild(ul); card.appendChild(dt); }
+    return card; }
+
+  // Colours a surprise can unlock (accent colour only; your Standard Notes theme still sets everything else).
+  const FUN_THEMES=[
+    { id:'sunset',   name:'Sunset',   c:'#c2410c' }, { id:'ocean',  name:'Ocean',  c:'#0e7490' }, { id:'grape', name:'Grape', c:'#6d28d9' },
+    { id:'forest',   name:'Forest',   c:'#15803d' }, { id:'rose',   name:'Rose',   c:'#be185d' }, { id:'gold',  name:'Gold',  c:'#a16207' },
+    { id:'midnight', name:'Midnight', c:'#1d4ed8' },
+  ];
+  // Secret badges that are found, not earned from the log (so they're kept in data.fun).
+  const FUN_BADGES=[
+    { id:'lucky',   icon:'🍀', name:'Four-leaf clover', desc:'A lucky surprise' },
+    { id:'rainbow', icon:'🌈', name:'Rainbow',          desc:'A colourful surprise' },
+    { id:'unicorn', icon:'🦄', name:'Unicorn',          desc:'A rare surprise' },
+    { id:'allez',   icon:'🟡', name:'Allez allez!',     desc:'Typed the magic word' },
+    { id:'bike',    icon:'🚲', name:'Freewheeler',      desc:'Found the hidden bike' },
+    { id:'early',   icon:'🐦', name:'Early bird',       desc:'Did a habit before 6 am' },
+    { id:'owl',     icon:'🦉', name:'Night owl',        desc:'Did a habit after 10 pm' },
+  ];
+  const FUN_THEME_IDS=FUN_THEMES.map(t=>t.id), FUN_BADGE_IDS=FUN_BADGES.map(b=>b.id);
+  function tidyFun(src){ const f=cObj(src); if(!f) return undefined; const o={};
+    const pick=(v,ok)=>Array.isArray(v)?Array.from(new Set(v.filter(x=>typeof x==='string'&&ok.includes(x)))):[];
+    const th=pick(f.themes,FUN_THEME_IDS); if(th.length) o.themes=th;
+    if(typeof f.theme==='string'&&th.includes(f.theme)) o.theme=f.theme;
+    const bd=pick(f.badges,FUN_BADGE_IDS); if(bd.length) o.badges=bd;
+    if(Array.isArray(f.jr)) o.jr=pick(f.jr,JOURNEY_IDS);
+    if(goodDate(f.last)) o.last=f.last;
+    return Object.keys(o).length?o:undefined; }
+  function funData(){ data.fun=data.fun||{}; return data.fun; }
+  function funHas(kind,id){ const f=data.fun||{}; return Array.isArray(f[kind])&&f[kind].includes(id); }
+  function funAdd(kind,id){ const f=funData(); f[kind]=Array.isArray(f[kind])?f[kind]:[]; if(!f[kind].includes(id)) f[kind].push(id); }
+  function applyFunTheme(){ const t=(data&&data.fun&&data.fun.theme)||''; const root=document.documentElement;
+    if(FUN_THEME_IDS.includes(t)) root.setAttribute('data-fun',t); else root.removeAttribute('data-fun'); }
+  function setFunTheme(t){ const f=funData(); if(t&&funHas('themes',t)) f.theme=t; else delete f.theme; applyFunTheme(); dirty=true; saveOut(); render(); }
+
+  let funRng=()=>{ const a=new Uint32Array(1); crypto.getRandomValues(a); return a[0]/4294967296; };
+  const reducedMotion=()=>{ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
+  function funToast(msg,action){ const old=document.querySelector('.fun-toast'); if(old) old.remove();
+    const t=el('div','fun-toast'); t.setAttribute('role','status'); t.appendChild(tx('span',null,msg));
+    if(action){ const b=tx('button','primary',action.label); b.type='button'; b.onclick=()=>{ t.remove(); action.run(); }; t.appendChild(b); }
+    const x=tx('button','ghost','✕'); x.type='button'; x.setAttribute('aria-label','Dismiss'); x.onclick=()=>t.remove(); t.appendChild(x);
+    document.body.appendChild(t); setTimeout(()=>{ if(t.isConnected) t.remove(); },8000); return t; }
+  function confetti(colors){ if(reducedMotion()) return; const fx=el('div','fun-fx'); fx.setAttribute('aria-hidden','true');
+    const cols=colors||['#f59e0b','#ef4444','#10b981','#3b82f6','#a855f7','#ec4899'];
+    for(let i=0;i<48;i++){ const p=el('span','fun-bit'); p.style.left=(funRng()*100).toFixed(1)+'%'; p.style.background=cols[i%cols.length];
+      p.style.animationDuration=(1.6+funRng()*1.4).toFixed(2)+'s'; p.style.animationDelay=(funRng()*0.4).toFixed(2)+'s'; fx.appendChild(p); }
+    document.body.appendChild(fx); setTimeout(()=>fx.remove(),3600); }
+  const BIKE_SVG='<svg viewBox="0 0 64 40" width="72" height="45" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="27" r="10"/><circle cx="51" cy="27" r="10"/><path d="M13 27l10-16h18l10 16M23 11l9 16h-19M41 11l-9 16M20 7h8M41 11l-2-6h6"/></svg>';
+  function bikeRide(){ if(reducedMotion()) return; const fx=el('div','fun-fx'); fx.setAttribute('aria-hidden','true'); fx.appendChild(el('div','fun-bike',BIKE_SVG)); document.body.appendChild(fx); setTimeout(()=>fx.remove(),4200); }
+  function secretFound(b){ funAdd('badges',b.id); dirty=true; saveOut(); showRewards([{ type:'secret', ach:b }]); }
+
+  // After you tick a habit on Today: now and then (at most once a day) a surprise. Early-bird and night-owl badges are checked every time.
+  function afterDone(){ if(!data||readOnlyWhy) return; const now=new Date(), hr=now.getHours();
+    if(hr<6&&!funHas('badges','early')){ confetti(); secretFound(FUN_BADGES.find(b=>b.id==='early')); return; }
+    if(hr>=22&&!funHas('badges','owl')){ confetti(['#1d4ed8','#6d28d9','#e5e7eb']); secretFound(FUN_BADGES.find(b=>b.id==='owl')); return; }
+    const today=todayStr(), f=data.fun||{}; if(f.last===today||funRng()>=0.25) return;
+    funData().last=today; dirty=true; saveOut();
+    const kinds=['confetti','bike']; const lockedT=FUN_THEMES.filter(t=>!funHas('themes',t.id)); if(lockedT.length) kinds.push('theme','theme');
+    const lockedB=FUN_BADGES.filter(b=>['lucky','rainbow','unicorn'].includes(b.id)&&!funHas('badges',b.id)); if(lockedB.length) kinds.push('badge');
+    const k=kinds[Math.floor(funRng()*kinds.length)];
+    if(k==='theme'){ const t=lockedT[Math.floor(funRng()*lockedT.length)]; funAdd('themes',t.id); dirty=true; saveOut(); confetti([t.c,'#ffffff',t.c]);
+      funToast('✨ Surprise! New colour unlocked: '+t.name+'.',{ label:'Try it', run:()=>setFunTheme(t.id) }); }
+    else if(k==='badge'){ confetti(); secretFound(lockedB[Math.floor(funRng()*lockedB.length)]); }
+    else if(k==='bike'){ bikeRide(); funToast('🚲 Surprise! Keep rolling.'); }
+    else { confetti(); funToast('🎉 Surprise! Nice work today.'); } }
+
+  // Journeys: a landmark passed since you last looked gets a moment (once each). The first time, what you've already passed is noted quietly.
+  function checkJourney(){ if(!data||readOnlyWhy) return; const st=journeyState(journeyMiles()); const f=data.fun||{};
+    if(!Array.isArray(f.jr)){ if(!st.reached.length) return; funData().jr=st.reached.map(j=>j.id); dirty=true; saveOut(); return; }
+    const fresh=st.reached.filter(j=>!f.jr.includes(j.id)); if(!fresh.length) return;
+    fresh.forEach(j=>funAdd('jr',j.id)); dirty=true; saveOut();
+    if(!settings().celebrate) return; const top=fresh[fresh.length-1];
+    confetti(); funToast('🗺️ Your workouts add up to '+top.name+'!'+(fresh.length>1?(' (and '+(fresh.length-1)+' more stop'+(fresh.length>2?'s':'')+')'):'')); }
+
+  // Easter eggs: type “allez” anywhere outside a text box, or tap Today's progress ring five times quickly.
+  let eggBuf='', ringTaps=[];
+  function funWire(){ document.addEventListener('keydown',e=>{ if(!data||e.ctrlKey||e.metaKey||e.altKey) return;
+      const inField=e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]'); if(inField) return;
+      if(typeof e.key!=='string'||e.key.length!==1){ return; } eggBuf=(eggBuf+e.key.toLowerCase()).slice(-5);
+      if(eggBuf==='allez'){ eggBuf=''; confetti(['#facc15','#fde047','#eab308']); if(!funHas('badges','allez')&&!readOnlyWhy) secretFound(FUN_BADGES.find(b=>b.id==='allez')); else funToast('🟡 Allez allez!'); } }); }
+  function ringTap(){ const now=Date.now(); ringTaps=ringTaps.filter(t=>now-t<2500); ringTaps.push(now);
+    if(ringTaps.length>=5){ ringTaps=[]; bikeRide(); if(!funHas('badges','bike')&&!readOnlyWhy) secretFound(FUN_BADGES.find(b=>b.id==='bike')); } }
+
+  // Stats: secret badges and colours
+  function funShelf(){ const sec=el('div','trophies fun-shelf');
+    sec.appendChild(tx('div','tr-head','Colours'));
+    const sw=el('div','fun-swatches'); const cur=(data.fun||{}).theme||'';
+    const mk=(id,name,c,got)=>{ const b=el('button','fun-sw'+(cur===id?' on':'')+(got?'':' locked')); b.type='button';
+      b.setAttribute('aria-pressed',String(cur===id)); b.title=got?name:'Locked: a surprise may unlock it';
+      const dot=el('span','fun-dot'); if(got&&c) dot.style.background=c; b.appendChild(dot); b.appendChild(tx('span',null,got?name:'?'));
+      if(got) b.onclick=()=>setFunTheme(id); else b.disabled=true; sw.appendChild(b); };
+    mk('','Your theme','',true); FUN_THEMES.forEach(t=>mk(t.id,t.name,t.c,funHas('themes',t.id)));
+    sec.appendChild(sw);
+    sec.appendChild(tx('div','small','Ticking habits on Today now and then brings a surprise: a colour, a secret badge or a little animation. Some secrets are hidden elsewhere.'));
+    return sec; }
 
   // Phones: move the date line up beside the toolbar buttons and fade the tab strip's edges when there are more tabs to scroll to.
   // Desktop widths: tabs that don't fit on the toolbar row go into a More menu (the active tab always stays visible).
@@ -4844,12 +5012,13 @@ const App = (function () {
       const vs=document.getElementById('viewSeg'); if(vs) vs.addEventListener('scroll',segFade,{passive:true}); window.addEventListener('resize',()=>{ segFade(); layoutTabs(); });
       const mq=matchMedia('(max-width:600px)'); if(mq.addEventListener) mq.addEventListener('change',fitHeader); fitHeader(); SNBridge.init({ debounceSave:250, onNote:(text)=>{ standalone=false; load(text); }, onStandalone:()=>{ standalone=true; load(''); } }); },
     _test:{ dataWithoutSecrets, buildCSV, poemFor, poemOrder, POEMS, POEM_AUTHORS, poemPrompt, goalProjection, wvAggregate, timeTicks, parseWeightCSV, weightTrend, weeklyRate, expOn, experimentResults, expResultText, yearStats, yearText, moodByDay, bootstrapCI, brier, calibrationBands, dueDecisions, addMonths, migrate, combinedRate, weeklyRates, dowRates, habitMomentum, coOccur, bestPairing, skipCount, journalStats, historyDays, buildAIExport, currentStreak, longestStreak, completionRate, addDays, todayStr,
-      totalXP, levelInfo, totalCompletions, perfectDaysAllTime, earnedAchievements, ensureGamSeed, ACHIEVEMENTS,
+      tidyGam, totalCompletions, perfectDaysAllTime, earnedAchievements, ensureGamSeed, ACHIEVEMENTS,
       isDoneOn, setLog, metricOf, setMetric, metricAgg, workoutHabits, allWorkouts, collectJournal,
       parseGarminCSV, applyImport, guessHabit, allTimeTotals, spellIssues, getSpeller, tidySpell, spellRank, spellerReady:()=>!!speller,
       _ui:{ openDayPanel, openDay, openEditor, openArchived, openSettings, openGoalEditor, openGoalWeight, openExperimentEditor, openYearReview, openDecisionEditor, openDecisionReview, openEntryEditor, importModal, weightImportModal, view:(v)=>{ data.ui.view=v; render(); }, readOnly:()=>readOnlyWhy, esTab:(t)=>{ esTab=t; esSess=null; data.ui.view='spanish'; render(); }, esStart:()=>esStart() },
       fsrsStep, fsrsPreview, fsrsApply, esCompare, esCandidates, esStats, esWeek, tidyEs, esFuzz:(on)=>{ esFuzz=!!on; },
-      quietInfo, restartsOf, comebackRun, restartXP, cbEvidence, cbQuote, tidyComeback, cbStartDays,
+      quoteFor, QUOTES, onThisDay, journeyState, JOURNEYS, tidyFun, afterDone, checkJourney, ringTap, setFunTheme, FUN_BADGES, FUN_THEMES, fullMoonOn,
+      funRng:(f)=>{ funRng=f; }, weekGoal, coachWeekPlan, coachLinked,
       _get:()=>data, _set:(d)=>{data=d;} } };
 })();
 
