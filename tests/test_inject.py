@@ -20,6 +20,8 @@ SCREENS = [('Today', "v=>App._test._ui.view('today')"), ('Calendar month', "v=>{
            ('Year in review', "v=>App._test._ui.openYearReview(Number(App._test.todayStr().slice(0,4)))"), ('Decision editor', "v=>App._test._ui.openDecisionEditor('d1')"),
            ('Decision review', "v=>App._test._ui.openDecisionReview('d1')"), ('Journal editor', "v=>App._test._ui.openEntryEditor({ id:App._test._get().entries[0].id, date:App._test._get().entries[0].date, text:App._test._get().entries[0].text, prompt:App._test._get().entries[0].prompt })"),
            ('Garmin import', "v=>App._test._ui.importModal(App._test.parseGarminCSV('Activity Type,Date,Distance,Time\\n'+v+',2026-01-02,10,1:00:00\\nconstructor,2026-01-03,5,0:30:00\\n__proto__,2026-01-04,5,0:30:00'))"),
+           ('Spanish practice', "v=>App._test._ui.esTab('practice')"), ('Spanish review card', "v=>{ App._test._ui.esTab('practice'); App._test._ui.esStart(); }"),
+           ('Spanish add', "v=>App._test._ui.esTab('add')"), ('Spanish library', "v=>App._test._ui.esTab('library')"), ('Spanish write', "v=>App._test._ui.esTab('write')"),
            ('Weight import', "v=>App._test._ui.weightImportModal(App._test.parseWeightCSV('Date,Weight,Note\\n2026-01-02,180,'+JSON.stringify(v)))")]
 CLOSE = "()=>{ document.querySelectorAll('.overlay').forEach(o=>{ if(o.id==='overlay') o.classList.remove('open'); else o.remove(); }); document.querySelectorAll('.spellsheet,.rowmenu').forEach(x=>x.remove()); }"
 
@@ -42,10 +44,12 @@ with sync_playwright() as p:
     # baseline: clean board, no markup shown as text anywhere (coach link off here: its stand-in feed carries markup on purpose)
     setmode('linkoff'); load(clean); base = F().evaluate(QUERY)
     shown = []
-    for name, q, text in tour('Cycling'):
+    tour_clean = tour('Cycling')
+    for name, q, text in tour_clean:
         if 'error' in q: shown.append((name, q['error'])); continue
         for m in ('&amp;', '&lt;', '&gt;', '&nbsp;', '&#', '<span', '<strong', '<div', '<svg', '<b>', '</'):
             if m in text.replace('<3', '').replace('<fast>', ''): shown.append((name, m))
+    ok('clean board: the fresh-start card and the Spanish tab appear', 'Fresh start' in ''.join(t for n, q, t in tour_clean if n == 'Today') and any('Español' in t for n, q, t in tour_clean if n.startswith('Spanish')))
     ok('clean board: every screen opens, and no markup or entity is shown as text', not shown and not errs, (shown or errs)[:6])
     ok('user text keeps its own < and & characters', 'Windy & cold <3' in F().evaluate("()=>{ App._test._ui.openDayPanel(App._test.addDays(App._test.todayStr(),-1)); return document.body.innerText; }"))
     F().evaluate(CLOSE)
@@ -55,6 +59,11 @@ with sync_playwright() as p:
     bad = [(n, q) for n, q, _ in results if 'error' in q or q['pwn'] or q['canary'] or q['onattr'] or q['styles'] != base['styles'] or q['proto'] != base['proto'] or q['href'] != base['href']]
     ok('hostile note: on all ' + str(len(SCREENS)) + ' screens and dialogs nothing ran, no markup appeared, no prototype changed, no navigation', not bad, bad[:3])
     ok('hostile note: the text is shown as text', any(H[:30] in t for _, _, t in results))
+    es = F().evaluate("()=>{ const e=App._test._get().es||{}; return { ids:(e.items||[]).map(i=>i.id), kinds:(e.items||[]).map(i=>i.k), set:e.set||null, log:Object.keys(e.log||{}), w:(e.writes||[]).map(x=>x.w) }; }")
+    cb = F().evaluate("()=>{ const c=App._test._get().comeback||{}; return { plan:Object.keys(c.plan||{}), snooze:Object.keys(c.snooze||{}) }; }")
+    ok('hostile note: Spanish and comeback data cleaned on load (no built-in names as ids, valid kinds and settings only)',
+       '__proto__' not in es['ids'] and set(es['kinds']) <= {'w', 'p', 'i', 'g'} and es['set'] in (None, {'newPerDay': 6}) and es['log'] == [] and all('__proto__' not in w for w in es['w'])
+       and cb == {'plan': ['quiet1'], 'snooze': []}, [es, cb])
     ok('hostile note: no page errors (built-in names as ids, prompts and words are handled)', not errs, errs[:3])
     allowed = ('http://127.0.0.1:8768/', 'http://127.0.0.1:8770/', 'http://127.0.0.1:8765/')
     ok('hostile note: nothing requested from anywhere but the plugin, the host and the coach', all(u.startswith(allowed) or u.startswith('data:') for u in reqs), [u for u in reqs if not u.startswith(allowed)][:5])
@@ -86,7 +95,7 @@ with sync_playwright() as p:
     fr.locator('textarea[aria-label="Backup text to restore"]').fill(json.dumps(clean)); fr.locator('button:has-text("Restore from pasted text")').click(); pg.wait_for_timeout(300)
     asked = fr.locator('.overlay .modal-body').last.inner_text(); fr.locator('.overlay button.primary').last.click(); pg.wait_for_timeout(800)
     restored = json.loads(note()) if note().startswith('{"') and note() != '{"broken": ' else {}
-    ok('restoring a backup into a note Habits couldn’t read: asks clearly, then really saves it', 'couldn’t read this note' in asked and len(restored.get('habits', [])) == 3 and pg.frame_locator('#f').locator('#roBanner').count() == 0, [asked[:60], note()[:60]])
+    ok('restoring a backup into a note Habits couldn’t read: asks clearly, then really saves it', 'couldn’t read this note' in asked and len(restored.get('habits', [])) == len(clean['habits']) and pg.frame_locator('#f').locator('#roBanner').count() == 0, [asked[:60], note()[:60]])
     load('A short plain note.\nSecond line.'); pg.frame_locator('#f').locator('#viewSeg button[data-view=journal]').click(); pg.wait_for_timeout(600)
     kept = json.loads(note()) if note().startswith('{') else {}
     ok('short plain text becomes a journal entry, whole', [e['text'] for e in kept.get('entries', [])] == ['A short plain note.\nSecond line.'], note()[:120])

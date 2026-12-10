@@ -13,6 +13,12 @@ clean = {"schema": 1, "habits": [habit('cyc', 'Cycling', workout=True), habit('r
          "experiments": [{"id": "x1", "name": "No coffee after noon", "change": "", "outcome": "mood", "design": "random", "start": D(20), "days": 28, "seed": "abcdef0123456789"}],
          "weights": {D(i): 180 - i * 0.1 for i in range(40)}, "dayRatings": {D(i): 1 + i % 5 for i in range(20)}, "ui": {"view": "today"}, "gam": {},
          "settings": {"celebrate": False, "goalMin": 300, "goalDist": 60, "goalWeight": 170}, "coach": {"code": CODE, "habitId": "cyc"}}
+clean["habits"].append(habit('swim', 'Swimming', icon='💧'))
+clean["log"]["swim"] = {D(d): True for d in range(30, 50, 2)}
+clean["entries"].append({"id": "sw1", "date": D(30), "text": "Swim felt easy & smooth today, a good one.", "mood": 5, "prompt": ""})
+clean["es"] = {"items": [{"id": "s1", "es": "echar de menos", "en": "to miss", "ctx": "Echo de menos el mar & la playa.", "src": "NYT", "note": "Spain; “extrañar” in much of Latin America", "add": D(3)},
+                         {"id": "s2", "es": "madrugar", "en": "to get up early", "add": D(2), "r": {"s": 3.7, "d": 5, "due": D(0), "last": D(4), "n": 1, "l": 0}}],
+               "writes": [{"d": D(1), "t": "Hoy tuve que madrugar & salir.", "w": ["s2"]}]}
 hostile = json.loads(json.dumps(clean))
 hostile["habits"] = [habit('cyc', H, unit=H, workout=True, icon=H[:16]), habit('toString', 'constructor', icon='constructor', track='count', goal=3, unit=H),
                      habit('read', '__proto__', icon='toString'), habit('old', H, archived=True), habit('__proto__', 'old session', track='session'), habit('h9', 'Run', icon='ZZPWN')]
@@ -26,3 +32,11 @@ hostile["experiments"][0].update(name=H, change=H)
 hostile["ui"] = {"view": "today", "collapsed": [H, "__proto__"]}
 hostile["spell"] = {"words": [H, "ok"], "slips": [["teh", H[:60]]]}
 hostile["coach"].update(sum={"v": 1, "demo": False, "tw": {"title": H}, "week": {"text": H}}, held={D(2): {"dist": 1, "min": 1, "ids": [H]}})
+hostile["habits"].append(habit('quiet1', H, icon=H[:16]))
+hostile["log"]["quiet1"] = {D(d): True for d in range(40, 60, 2)}
+hostile["entries"].append({"id": "q1e", "date": D(40), "text": H + " " + H, "mood": 5, "prompt": H})
+hostile["es"] = {"items": [{"id": "h1", "es": H[:200], "en": H, "ctx": H, "src": H[:80], "note": H, "add": D(3)},
+                           {"id": "__proto__", "es": "constructor", "en": "toString", "k": "__proto__", "add": D(2)},
+                           {"id": "h3", "es": "x", "en": H, "add": D(1), "r": {"s": "9", "d": 5, "due": D(0), "last": D(3)}}],
+                 "writes": [{"d": D(1), "t": H, "w": ["h1", "__proto__"]}], "log": {"__proto__": [1, 1, 1]}, "set": {"newPerDay": "<b>"}}
+hostile["comeback"] = {"plan": {"__proto__": D(0), "quiet1": D(0), "constructor": D(1)}, "snooze": {"toString": D(-3)}}

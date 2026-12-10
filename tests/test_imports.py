@@ -65,7 +65,7 @@ with sync_playwright() as p:
     fr.locator('.overlay button.primary').last.click(); pg.wait_for_timeout(500); F().evaluate(CLOSE)
     d = F().evaluate("()=>App._test._get()")
     ok('Garmin CSV: activity names with markup shown as text, nothing ran', inj == 0)
-    ok('Garmin CSV: only real habits get data; no odd keys; no errors', set(d['metrics']) <= {'cyc', 'read'} and set(d['log']) <= {'cyc', 'read'} and not errs and all(len(k) == 10 for k in d['metrics'].get('cyc', {})), (sorted(d['metrics']), errs[:2]))
+    ok('Garmin CSV: only real habits get data; no odd keys; no errors', set(d['metrics']) <= {h['id'] for h in clean['habits']} and set(d['log']) <= {h['id'] for h in clean['habits']} and not errs and all(len(k) == 10 for k in d['metrics'].get('cyc', {})), (sorted(d['metrics']), errs[:2]))
     # hostile weight CSV
     wcsv = 'Date,Weight,Note\n' + D(2) + ',181.5,"' + H.replace('"', '""') + '"\n0999-13-45,180,x\n' + D(3) + ',99999,x\n' + D(4) + ',-5,x\n' + D(5) + ',<b>,x\n' + D(6) + ',"=1+1",x\n__proto__,180,x'
     wp = F().evaluate("c=>App._test.parseWeightCSV(c)", wcsv)

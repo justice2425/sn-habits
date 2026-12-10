@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>fake SN host</title>
+<iframe id="f" sandbox="allow-scripts" src="http://127.0.0.1:8768/index.html" style="width:1000px;height:1400px;border:0"></iframe>
+<script>
+let text=localStorage.getItem('note')||'';
+const f=document.getElementById('f'); window.__saves=0;
+window.addEventListener('message',e=>{ const m=e.data; if(!m||typeof m.action!=='string') return;
+  if(m.action==='stream-context-item') f.contentWindow.postMessage({action:'reply',original:{messageId:m.messageId},data:{item:{uuid:'n1',content:{text}}}},'*');
+  if(m.action==='save-items'){ text=m.data.items[0].content.text; localStorage.setItem('note',text); window.__saves++; } });
+f.onload=()=>f.contentWindow.postMessage({action:'component-registered',sessionKey:'k1',data:{environment:'desktop',platform:'mac-desktop',activeThemeUrls:[]}},'*');
+</script>

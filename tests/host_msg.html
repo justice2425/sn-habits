@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>host with a hostile sibling frame</title>
+<iframe id="f" src="http://127.0.0.1:8768/index.html" style="width:1000px;height:900px;border:0"></iframe>
+<iframe id="evil" src="http://localhost:8770/evil.html" style="width:10px;height:10px;border:0"></iframe>
+<script>
+// The real host (same as host.html), plus a forged reply from the host itself to a message id the plugin never sent.
+let text=localStorage.getItem('note')||'';
+const f=document.getElementById('f'); window.__saves=0; window.__saved=[];
+window.addEventListener('message',e=>{ const m=e.data; if(!m||typeof m.action!=='string') return;
+  if(m.action==='stream-context-item') f.contentWindow.postMessage({action:'reply',original:{messageId:m.messageId},data:{item:{uuid:'n1',content:{text}}}},'*');
+  if(m.action==='save-items'){ text=m.data.items[0].content.text; localStorage.setItem('note',text); window.__saves++; window.__saved.push(text); } });
+f.onload=()=>{ f.contentWindow.postMessage({action:'component-registered',sessionKey:'k1',data:{environment:'desktop',platform:'mac-desktop',activeThemeUrls:[]}},'*');
+  setTimeout(()=>f.contentWindow.postMessage({action:'reply',original:{messageId:'not-one-of-yours'},data:{item:{uuid:'n1',content:{text:localStorage.getItem('forged')}}}},'*'),1200); };
+</script>

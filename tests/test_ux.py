@@ -12,10 +12,11 @@ with sync_playwright() as p:
     fr=pg.frame_locator('#f'); note=lambda: json.loads(pg.evaluate("localStorage.getItem('note')"))
     # 7. More menu
     vis=lambda: fr.locator('#viewSeg button[data-view]:visible').count()
-    ok('wide window: all 8 tabs, no More', vis()==8 and not fr.locator('#moreTab').is_visible(), vis())
+    total=fr.locator('#viewSeg button[data-view]').count()
+    ok('wide window: all '+str(total)+' tabs, no More', total==9 and vis()==total and not fr.locator('#moreTab').is_visible(), vis())
     pg.set_viewport_size({'width':760,'height':1500}); pg.evaluate("document.getElementById('f').style.width='740px'"); pg.wait_for_timeout(400)
     n_vis=vis(); more=fr.locator('#moreTab')
-    ok('narrower window: overflow tabs move into More', more.is_visible() and n_vis<8, more.inner_text()+' / '+str(n_vis)+' visible')
+    ok('narrower window: overflow tabs move into More', more.is_visible() and n_vis<total, more.inner_text()+' / '+str(n_vis)+' visible')
     tb=fr.locator('.toolbar').bounding_box(); segb=fr.locator('#viewSeg').bounding_box()
     ok('toolbar stays on one row', segb['height']<45, segb['height'])
     fr.locator('#viewSeg').screenshot(path=S+'/tabs.png')
