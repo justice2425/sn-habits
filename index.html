@@ -18,7 +18,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1KasUV5O3QotDB8VVryQW0LhhibZAfMYzEeUxyov36A='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com; img-src data: blob:; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VUhnuOC4rl4tY0sl/hUidUhKm5hrAuhYSdkfqVleIKs='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com; img-src data: blob:; connect-src http://127.0.0.1:8765; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Habits</title>
@@ -629,6 +629,62 @@
   .spellsec .sp-lab { font-weight:600; margin-top:8px; color:var(--fg); }
   .sp-ta { width:100%; min-height:72px; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:6px 8px; resize:vertical; outline:none; }
   .sp-ta:focus { border-color:var(--accent); }
+  /* Español tab */
+  .esview { max-width:720px; }
+  .es-tabs { margin:10px 0 12px; }
+  .es-card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:12px; }
+  .es-meta { font-size:12px; color:var(--text-soft); display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; }
+  .es-big { font-size:22px; font-weight:600; margin:10px 0 6px; overflow-wrap:anywhere; }
+  .es-big.es-mean { font-size:18px; font-weight:500; }
+  .es-big-n { font-size:34px; font-weight:700; line-height:1.1; }
+  .es-ctx { font-family:var(--serif); font-size:15px; color:var(--text-soft); margin:6px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .es-ctx mark { background:color-mix(in srgb, var(--accent) 22%, transparent); color:var(--fg); border-radius:3px; padding:0 2px; }
+  .es-blank { display:inline-block; min-width:3em; border-bottom:2px solid var(--line-strong); }
+  .es-ans { font-size:16px; margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .es-note { font-size:13px; color:var(--text-soft); white-space:pre-wrap; margin:6px 0; overflow-wrap:anywhere; }
+  .es-answer { margin-top:8px; font-size:16px; }
+  .es-verdict { font-weight:600; margin:8px 0 2px; }
+  .es-verdict.ok { color:var(--success); } .es-verdict.near { color:var(--warning); } .es-verdict.no { color:var(--danger); }
+  .es-grades { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px; }
+  .es-grades button { border:1px solid var(--line-strong); padding:8px 4px; display:flex; flex-direction:column; align-items:center; gap:2px; min-height:44px; }
+  .es-grades button small { color:var(--text-soft); font-size:11px; }
+  .es-grades button.sugg { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+  .es-row-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center; }
+  .es-form .field { margin-bottom:10px; }
+  .es-ta { width:100%; min-height:64px; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:6px 8px; resize:vertical; outline:none; }
+  .es-ta:focus { border-color:var(--accent); }
+  .es-big-ta { min-height:120px; margin-top:10px; }
+  .es-ai-h { font-size:12px; color:var(--text-soft); font-weight:600; margin:12px 0 4px; }
+  .es-out { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin:6px 0 10px; font-family:var(--serif); font-size:15px; }
+  .es-status { font-size:12px; color:var(--text-soft); min-height:1.2em; margin:6px 0; }
+  .es-item { display:flex; gap:10px; align-items:baseline; width:100%; text-align:left; border-bottom:1px solid var(--border); border-radius:0; padding:9px 4px; }
+  .es-i-es { font-weight:600; overflow-wrap:anywhere; max-width:45%; }
+  .es-i-en { color:var(--text-soft); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .es-chip { font-size:11px; color:var(--text-soft); border:1px solid var(--border); border-radius:999px; padding:1px 7px; white-space:nowrap; }
+  .es-chip.warn { color:var(--warning); border-color:var(--warning); }
+  .es-dots { display:flex; gap:6px; margin:4px 0; }
+  .es-dot { width:14px; height:14px; border-radius:50%; border:1.5px solid var(--line-strong); }
+  .es-dot.on { background:var(--success); border-color:var(--success); }
+  .es-picks { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:8px; margin:10px 0; }
+  .es-pick { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px 12px; }
+  .es-pick .es-i-es { max-width:none; }
+  .es-past { margin:8px 0; }
+  .es-how { font-size:12px; color:var(--text-soft); margin-top:14px; } .es-how summary { cursor:pointer; font-weight:600; } .es-how p { margin:6px 0; }
+  .es-settings { font-size:13px; color:var(--fg); }
+  .es-today { cursor:pointer; }
+  /* Comeback card */
+  .tgcard.cb-card { cursor:default; } .tgcard.cb-card:hover { border-color:var(--border); }
+  .cb-head { display:flex; gap:8px; align-items:flex-start; font-size:13px; margin:2px 0 6px; }
+  .cb-ic { flex:0 0 auto; width:20px; height:20px; }
+  .cb-line { font-size:13px; margin:4px 0; } .cb-today { font-weight:600; color:var(--success); }
+  .cb-days { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
+  .cb-days button { padding:4px 10px; font-size:12px; border-radius:999px; }
+  .cb-days button.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+  .cb-ev, .cb-quote { font-size:12px; color:var(--text-soft); margin:6px 0 2px; }
+  .cb-quote q { font-family:var(--serif); font-style:italic; color:var(--fg); }
+  .cb-others { font-size:12px; margin-top:6px; display:flex; gap:6px; flex-wrap:wrap; align-items:baseline; }
+  .linklike { border:none; background:none; padding:0 2px; color:var(--accent); text-decoration:underline; cursor:pointer; font-size:12px; }
+  @media (max-width:600px){ .es-grades { grid-template-columns:repeat(2,1fr); } .es-i-es { max-width:50%; } }
 </style>
 </head>
 <body>
@@ -644,6 +700,7 @@
       <button data-view="stats">Stats</button>
       <button data-view="insights">Insights</button>
       <button data-view="journal">Journal</button>
+      <button data-view="spanish" lang="es">Español</button>
       <button data-view="poems">Poems</button>
     </div>
     <span class="grow"></span>
@@ -1360,6 +1417,8 @@ const App = (function () {
     '💊':['Medication','<g transform="rotate(-45 12 12)"><rect x="4" y="8.5" width="16" height="7" rx="3.5"/><path d="M12 8.5v7"/></g>'],
     '☀️':['Morning','<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'],
     '📵':['Less phone','<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2M4 4l16 16"/>'],
+    '🗣️':['Language','<path d="M4.5 5h15v10.5h-7.5L7 19.5v-4H4.5z"/><path d="M8 9h8M8 12h5"/>'],
+    '🌱':['Fresh start','<path d="M12 21v-8"/><path d="M12 13c0-3.5-2.5-6-6.5-6.5 0 4 2.5 6.5 6.5 6.5z"/><path d="M12 11c0-3 2-5.5 5.5-6 0 3.5-2 6-5.5 6z"/>'],
     '🎯':['Goal','<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'],
     // badges (Stats trophy case and the "achievement unlocked" pop-up)
     '👣':['First step','<ellipse cx="8" cy="8.5" rx="2.6" ry="4"/><circle cx="8" cy="15.2" r="1.3"/><ellipse cx="16" cy="12.5" rx="2.6" ry="4"/><circle cx="16" cy="19.2" r="1.3"/>'],
@@ -1520,6 +1579,8 @@ const App = (function () {
     // Cycling Coach link: only a well-formed code is kept
     { const tc=tidyCoach(d.coach); if(tc) d.coach=tc; else delete d.coach; }
     { const f=pickDateMap(d.feel,v=>{ const n=Number(v); return (Number.isInteger(n)&&n>=1&&n<=5)?n:undefined; }); if(f) d.feel=f; else delete d.feel; }
+    // Español and comeback plans: known fields only (see tidyEs, tidyComeback)
+    { const te=tidyEs(d.es); if(te) d.es=te; else delete d.es; const tc=tidyComeback(d.comeback); if(tc) d.comeback=tc; else delete d.comeback; }
     // Spelling check: your added words and slips (see tidySpell)
     { const ts=tidySpell(d.spell); if(ts) d.spell=ts; else delete d.spell; }
     const st=(d.settings&&typeof d.settings==='object'&&!Array.isArray(d.settings))?d.settings:{};
@@ -1705,7 +1766,7 @@ const App = (function () {
     let best=0, run=0, d=f, guard=0; while(d<=today && guard++<20000){ const due=act.filter(h=>dueOnStrict(h,d)); if(due.length && due.every(h=>isDoneOn(h,d))){ run++; best=Math.max(best,run); } else run=0; d=addDays(d,1); } return best; }
   function longestStreakAny(){ let m=0; data.habits.forEach(h=>{ m=Math.max(m,longestStreak(h)); }); return m; }
   function milestoneXP(){ let x=0; data.habits.forEach(h=>{ const ls=longestStreak(h); MILESTONES.forEach(m=>{ if(ls>=m) x+=m*2; }); }); return x; }
-  function totalXP(){ return totalCompletions()*XP_PER_DONE + perfectDaysAllTime()*XP_PER_PERFECT + milestoneXP() + reviewedDecisions().length*XP_PER_REVIEW + coachBonusXP(); }
+  function totalXP(){ return totalCompletions()*XP_PER_DONE + perfectDaysAllTime()*XP_PER_PERFECT + milestoneXP() + reviewedDecisions().length*XP_PER_REVIEW + coachBonusXP() + restartXP(); }
   function cumXP(L){ return 50*(L-1)*L; }   // XP to reach level L: L1=0, L2=100, L3=300, L4=600, L5=1000 …
   function levelInfo(xp){ let L=1; while(cumXP(L+1)<=xp && L<999) L++; const cur=cumXP(L), nxt=cumXP(L+1);
     return { level:L, into:xp-cur, need:nxt-cur, pct: (nxt-cur)?Math.min(100,Math.round((xp-cur)/(nxt-cur)*100)):100, title:LEVEL_TITLES[Math.min(L-1,LEVEL_TITLES.length-1)] }; }
@@ -1724,6 +1785,7 @@ const App = (function () {
     { id:'perfect1',    icon:'⭐', name:'Perfect day',    desc:'Complete every scheduled habit in a day', earned:()=>perfectDaysAllTime()>=1 },
     { id:'perfect7',    icon:'🌟', name:'Perfect week',   desc:'7 perfect days in a row',             earned:()=>consecutivePerfectDays()>=7 },
     { id:'comeback',    icon:'💪', name:'Comeback',       desc:'Bounce back after breaking a 5+ day streak', earned:()=>comebackDone() },
+    { id:'restart',     icon:'🌱', name:'Fresh start',    desc:'Pick a habit back up after two weeks or more off (+30 XP each time)', earned:()=>restartXP()>0 },
     { id:'collector',   icon:'🧩', name:'Well-rounded',   desc:'Track 5 or more habits',              earned:()=>data.habits.filter(h=>!h.archived).length>=5 },
     { id:'reflective',  icon:'📓', name:'Reflective',     desc:'Write 10 journal reflections',        earned:()=>journalEntries().length>=10 },
     { id:'decider',     icon:'⚖️', name:'Decider',        desc:'Record a decision to review later',   earned:()=>decisions().length>=1 },
@@ -1745,7 +1807,7 @@ const App = (function () {
     const newly=earned.filter(a=>!data.gam.seenAch.includes(a.id));
     const lvl=levelInfo(totalXP()).level; const leveledUp=lvl>(data.gam.seenLevel||1);
     if(!newly.length && !leveledUp) return;
-    data.gam.seenAch=earnedIds; data.gam.seenLevel=lvl; persist();
+    data.gam.seenAch=earnedIds; data.gam.seenLevel=lvl; dirty=true; saveOut();   // not its own Undo step: Undo must take back the tick that earned the badge
     const queue=[];
     if(leveledUp) queue.push({ type:'level', level:lvl, title:levelInfo(totalXP()).title });
     newly.filter(a=>!a.quiet).forEach(a=>queue.push({ type:'ach', ach:a }));
@@ -1933,6 +1995,7 @@ const App = (function () {
     else if(data.ui.view==='weight') s.appendChild(renderWeight());
     else if(data.ui.view==='journal') s.appendChild(renderJournal());
     else if(data.ui.view==='poems') s.appendChild(renderPoems());
+    else if(data.ui.view==='spanish') s.appendChild(renderSpanish());
     else if(data.ui.view==='stats') s.appendChild(renderStats());
     else if(data.ui.view==='insights') s.appendChild(renderInsights());
     else s.appendChild(renderToday());
@@ -1980,10 +2043,12 @@ const App = (function () {
     const cards=el('div','today-cards'); wrap.appendChild(cards);
     const lb=levelBar(); if(gain>0) lb.appendChild(tx('span','lv-gain','+'+gain+' XP')); cards.appendChild(lb);
     const bkc=backupCard(); if(bkc) cards.appendChild(bkc);
+    const cbc=comebackCard(); if(cbc) cards.appendChild(collapsible('comeback',cbc));
     const ccd=coachCard(); if(ccd) cards.appendChild(collapsible('coach',ccd));
     const tgc=trainingGoalCard(); if(tgc) cards.appendChild(collapsible('goal',tgc));
     const dcc=decisionDueCard(); if(dcc) cards.appendChild(collapsible('decisions',dcc));
     cards.appendChild(collapsible('checkin',checkinCard()));
+    const esd=esTodayCard(); if(esd) cards.appendChild(collapsible('es',esd));
     cards.appendChild(poemCard());
     const dueToday=act.filter(h=>!h.auto&&scheduledOn(h,today)&&!isSkipped(h,today));
     const doneToday=dueToday.filter(h=>isDoneOn(h,today));
@@ -4326,6 +4391,418 @@ const App = (function () {
       card.appendChild(tx('div','small','Well calibrated means each band comes true about as often as you said. Predictions under 50% are counted as the opposite claim (30% yes = 70% no).'+(unclear?(' '+unclear+' “can’t tell” review'+(unclear===1?' isn’t':'s aren’t')+' scored.'):''))); }
     return card; }
 
+  /* ---- Español: words and phrases you're learning, spaced review (FSRS), and a writing challenge ----
+     Everything stays in this note (data.es), which Standard Notes encrypts. Nothing here talks to any other app or AI:
+     the module makes no network requests at all. Text you type is only ever shown back as text. */
+  const ES_KINDS={ w:'Word', p:'Phrase', i:'Idiom', g:'Grammar' };
+  const ES_MAX_ITEMS=20000, ES_MAX_WRITES=200;
+  let esTab='practice', esDraft={ k:'w' }, esSess=null, esQuery='', esFilter='all', esLimit=80,
+      esW={ text:'', pick:null, msg:'' }, esFocusKey=null, esKeysOn=false, esFuzz=true, esSettingsOpen=false;
+  const esStr=(v,n)=>typeof v==='string'?v.replace(/\r\n?/g,'\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g,' ').slice(0,n):'';
+  const esLine=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,n):'';
+
+  /* -- storage: data.es = { items:[...], log:{date:[reviews, misses, new]}, set:{newPerDay, days}, habitId, habitOff, writes:[...] } -- */
+  function esData(){ data.es=data.es||{}; if(!Array.isArray(data.es.items)) data.es.items=[]; return data.es; }
+  function esPeek(){ return (data&&data.es)||{}; }
+  function esItems(){ return esPeek().items||[]; }
+  function esSet(){ const s=esPeek().set||{}; return { newPerDay:Number.isInteger(s.newPerDay)?s.newPerDay:6, days:Number.isInteger(s.days)?s.days:5 }; }
+  function tidyFace(f){ const x=cObj(f); if(!x) return undefined; const s=cNum(x.s,0.01,36500), d=cNum(x.d,1,10);
+    if(s==null||d==null||!goodDate(x.due)||!goodDate(x.last)) return undefined;
+    return { s, d, due:x.due, last:x.last, n:nInt(x.n,0,100000,1), l:nInt(x.l,0,100000,0) }; }
+  function tidyEs(src){ const e=cObj(src); if(!e) return undefined; const o={}; const ids=new Set();
+    o.items=(Array.isArray(e.items)?e.items:[]).filter(cObj).slice(0,ES_MAX_ITEMS).map(x=>{ const es1=esLine(x.es,200).trim(); if(!es1) return null;
+      const iid=(goodId(x.id)&&!ids.has(x.id))?x.id:id(); ids.add(iid);
+      const it={ id:iid, es:es1, en:esLine(x.en,500), k:own(ES_KINDS,x.k)?x.k:'w', ctx:esStr(x.ctx,500), src:esLine(x.src,80), note:esStr(x.note,1000), add:goodDate(x.add)?x.add:todayStr() };
+      const u=nInt(x.u,0,100000,0); if(u) it.u=u;
+      const r=tidyFace(x.r), p=tidyFace(x.p); if(r) it.r=r; if(p) it.p=p; return it; }).filter(Boolean);
+    const lg=pickDateMap(e.log,v=>Array.isArray(v)?[nInt(v[0],0,100000,0),nInt(v[1],0,100000,0),nInt(v[2],0,100000,0)]:undefined); if(lg) o.log=lg;
+    const st=cObj(e.set); if(st){ const s={}; if(st.newPerDay!=null) s.newPerDay=nInt(st.newPerDay,0,50,6); if(st.days!=null) s.days=nInt(st.days,1,7,5); if(Object.keys(s).length) o.set=s; }
+    if(goodId(e.habitId)) o.habitId=e.habitId; if(e.habitOff===true) o.habitOff=true;
+    const live=new Set(o.items.map(x=>x.id));
+    const w=(Array.isArray(e.writes)?e.writes:[]).filter(cObj).slice(-ES_MAX_WRITES).map(x=>{ const t=esStr(x.t,3000); if(!t.trim()||!goodDate(x.d)) return null;
+      return { d:x.d, t, w:(Array.isArray(x.w)?x.w:[]).filter(v=>goodId(v)&&live.has(v)).slice(0,5) }; }).filter(Boolean);
+    if(w.length) o.writes=w;
+    if(!o.items.length) delete o.items;
+    return Object.keys(o).length?o:undefined; }
+
+  /* -- FSRS-4.5 (Free Spaced Repetition Scheduler, the algorithm Anki ships), default parameters, aiming for 90% recall --
+     Each item has two faces, each scheduled on its own: r = recognise it (Spanish → meaning), p = produce it (meaning → Spanish). */
+  const FW=[0.4872,1.4003,3.7145,13.8206,5.1618,1.2298,0.8975,0.031,1.6474,0.1367,1.0461,2.1072,0.0793,0.3246,1.587,0.2272,2.8755];
+  const F_DECAY=-0.5, F_FACTOR=19/81, F_RET=0.9;
+  const fClampD=d=>Math.min(10,Math.max(1,d)), fD0=g=>fClampD(FW[4]-(g-3)*FW[5]);
+  function fsrsR(t,s){ return Math.pow(1+F_FACTOR*t/s,F_DECAY); }                        // chance of recall after t days
+  function fsrsIvl(s){ return Math.min(3650,Math.max(1,Math.round(s/F_FACTOR*(Math.pow(F_RET,1/F_DECAY)-1)))); }
+  function fsrsStep(st,g,today){ let s,d;
+    if(!st){ s=FW[g-1]; d=fD0(g); }
+    else { const t=Math.max(0,daysBetweenISO(st.last,today)), r=fsrsR(t,st.s);
+      if(g===1) s=Math.min(st.s,FW[11]*Math.pow(st.d,-FW[12])*(Math.pow(st.s+1,FW[13])-1)*Math.exp(FW[14]*(1-r)));
+      else s=st.s*(1+Math.exp(FW[8])*(11-st.d)*Math.pow(st.s,-FW[9])*(Math.exp(FW[10]*(1-r))-1)*(g===2?FW[15]:1)*(g===4?FW[16]:1));
+      d=fClampD(FW[7]*fD0(3)+(1-FW[7])*(st.d-FW[6]*(g-3))); }
+    return { s:Math.max(0.01,Math.min(36500,s)), d }; }
+  // The four possible outcomes, with intervals kept in order (Again 1 day ≤ Hard < Good < Easy), as Anki does.
+  function fsrsPreview(st,today){ const o={}; let prev=0;
+    [1,2,3,4].forEach(g=>{ const x=fsrsStep(st,g,today); let iv=g===1?1:fsrsIvl(x.s); if(g>2&&iv<=prev) iv=prev+1; prev=iv; o[g]=Object.assign(x,{ iv }); }); return o; }
+  function fsrsApply(st,g,today){ const x=fsrsPreview(st,today)[g]; let iv=x.iv;
+    if(esFuzz&&iv>=7){ const f=Math.max(1,Math.round(iv*0.05)); iv=Math.max(1,iv+Math.round((Math.random()*2-1)*f)); }   // spread reviews a little
+    return { s:Math.round(x.s*1000)/1000, d:Math.round(x.d*1000)/1000, due:addDays(today,iv), last:today, n:(st?st.n:0)+1, l:(st?st.l:0)+(st&&g===1?1:0) }; }
+  const fmtIvl=d=>d<30?d+'d':d<365?Math.round(d/30.4)+'mo':(Math.round(d/36.5)/10)+'y';
+
+  /* -- what to practise today: due faces, a word's second face (the day after its first), then new words up to the daily limit.
+     Never both faces of one word on the same day. -- */
+  const esReady=it=>!!(it.en&&it.en.trim());
+  function esLogDay(d){ return ((esPeek().log||{})[d])||[0,0,0]; }
+  function esCandidates(today){ const due=[], intro=[], fresh=[];
+    esItems().forEach(it=>{ if(!esReady(it)) return;
+      if((it.r&&it.r.last===today)||(it.p&&it.p.last===today)) return;
+      const rDue=!!(it.r&&it.r.due<=today), pDue=!!(it.p&&it.p.due<=today);
+      if(rDue||pDue){ due.push({ id:it.id, f:(rDue&&pDue)?(it.p.due<=it.r.due?'p':'r'):(pDue?'p':'r') }); return; }
+      if(it.r&&!it.p){ intro.push({ id:it.id, f:'p' }); return; }
+      if(it.p&&!it.r){ intro.push({ id:it.id, f:'r' }); return; }
+      if(!it.r&&!it.p) fresh.push({ id:it.id, f:'r', add:it.add }); });
+    fresh.sort((a,b)=>a.add.localeCompare(b.add));
+    return { due, intro, fresh }; }
+  function esNewLeft(today){ return Math.max(0,esSet().newPerDay-esLogDay(today)[2]); }
+  function esStats(today){ const c=esCandidates(today), items=esItems(); let n=0,f=0; const lg=esPeek().log||{};
+    for(let i=0;i<30;i++){ const x=lg[addDays(today,-i)]; if(x){ n+=x[0]; f+=x[1]; } }
+    return { total:items.length, due:c.due.length+c.intro.length, fresh:Math.min(esNewLeft(today),c.fresh.length), freshAll:c.fresh.length,
+      needMeaning:items.filter(it=>!esReady(it)).length, ret:n>=10?1-f/n:null, revN:n,
+      learned:items.filter(it=>it.r&&it.p).length, strong:items.filter(it=>it.r&&it.p&&it.r.s>=21&&it.p.s>=21).length }; }
+  function esNextDue(){ let m=null; esItems().forEach(it=>{ if(!esReady(it)) return; ['r','p'].forEach(k=>{ const s=it[k]; if(s&&(!m||s.due<m)) m=s.due; }); }); return m; }
+  const esMinutes=n=>Math.max(1,Math.round(n*12/60));
+  function esShuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+  // This week's challenge: practise on N days (reviews, new items or writing count), and learn new items.
+  function esWeek(today){ const ws=startOfWeek(today), lg=esPeek().log||{}, wr=esPeek().writes||[]; let days=0, fresh=0;
+    for(let i=0;i<7;i++){ const d=addDays(ws,i); if(d>today) break; const x=lg[d]; const wrote=wr.some(w=>w.d===d); if((x&&(x[0]||x[2]))||wrote) days++; if(x) fresh+=x[2]; }
+    return { days, goal:esSet().days, fresh, freshGoal:esSet().newPerDay*esSet().days }; }
+
+  /* -- "Spanish practice" habit: ticked when you finish a review session or save a piece of writing; delete or archive it to stop -- */
+  function esHabit(){ const e=esPeek(); return e.habitId?data.habits.find(h=>h.id===e.habitId)||null:null; }
+  function esEnsureHabit(){ const e=esData(); if(e.habitOff) return null; let h=esHabit();
+    if(!h&&e.habitId){ e.habitOff=true; delete e.habitId; return null; }        // you deleted it: don't bring it back
+    if(!h){ h={ id:id(), name:'Spanish practice', icon:'🗣️', color:'#e5484d', schedule:{type:'daily'}, track:'check', goal:1, unit:'', workout:false, archived:false, createdAt:new Date().toISOString() };
+      data.habits.push(h); e.habitId=h.id; }
+    return h; }
+  function esTick(){ const h=esEnsureHabit(); if(!h||h.archived) return false; const t=todayStr(); if(isDoneOn(h,t)||isSkipped(h,t)) return false; setLog(h,t,true); return true; }
+
+  /* -- review session (kept in memory; every rating is saved to the note straight away) -- */
+  function esStart(){ const today=todayStr(), c=esCandidates(today);
+    const q=esShuffle(c.due.concat(c.intro).concat(c.fresh.slice(0,esNewLeft(today))).map(x=>({ id:x.id, f:x.f })));
+    esSess={ q, total:q.length, done:0, again:0, cur:null, typed:'', shown:false, verdict:null, ticked:false, finished:false }; esNext(); render(); }
+  function esNext(){ const s=esSess; if(!s) return;
+    while(true){ s.cur=s.q.shift()||null; s.typed=''; s.shown=false; s.verdict=null; if(!s.cur||esItems().some(x=>x.id===s.cur.id)) break; }
+    if(!s.cur){ s.finished=true; if(s.done>0){ s.ticked=esTick(); persist(); } } }
+  function esReveal(){ const s=esSess; if(!s||!s.cur||s.shown) return; const it=esItems().find(x=>x.id===s.cur.id); if(!it) return;
+    if(s.cur.f==='p') s.verdict=esCompare(s.typed,it.es); s.shown=true; render(); }
+  function esGrade(g){ const s=esSess; if(!s||!s.cur||!s.shown) return; const it=esItems().find(x=>x.id===s.cur.id); const today=todayStr();
+    if(it&&!s.cur.re){ const e=esData(), st=it[s.cur.f]; e.log=e.log||{}; const day=(e.log[today]||[0,0,0]).slice();
+      if(!st&&!it.r&&!it.p) day[2]++; else { day[0]++; if(g===1) day[1]++; }
+      e.log[today]=day; it[s.cur.f]=fsrsApply(st,g,today); s.done++;
+      const cut=addDays(today,-400); Object.keys(e.log).forEach(d=>{ if(d<cut) delete e.log[d]; }); }
+    if(it&&g===1){ s.again++; s.total++; s.q.splice(Math.min(3,s.q.length),0,{ id:it.id, f:s.cur.f, re:true }); }   // see it again in a few cards; the schedule is already set
+    persist(); esNext(); render(); }
+
+  /* -- checking a typed answer: exact, accents only, article missing, one-letter slip, or wrong -- */
+  const esNorm=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[¿?¡!.,;:"“”«»()\[\]…]/g,' ').replace(/\s+/g,' ').trim();
+  const esBare=s=>esNorm(s).normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const esNoArt=s=>s.replace(/^(el|la|los|las|un|una|unos|unas|lo)\s+/,'');
+  const esAnswers=es=>String(es||'').split(/\s*[\/;]\s*/).map(x=>x.trim()).filter(Boolean);
+  function esLev(a,b){ if(Math.abs(a.length-b.length)>1) return 2; const m=a.length,n=b.length; let prev=Array.from({length:n+1},(_,j)=>j);
+    for(let i=1;i<=m;i++){ const cur=[i]; for(let j=1;j<=n;j++) cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1)); prev=cur; } return prev[n]; }
+  function esCompare(typed,es){ const t=esNorm(typed); if(!t) return 'blank'; const alts=esAnswers(es);
+    if(alts.some(a=>esNorm(a)===t)) return 'exact';
+    if(alts.some(a=>esBare(a)===esBare(t))) return 'accents';
+    if(alts.some(a=>esNoArt(esBare(a))===esNoArt(esBare(t)))) return 'article';
+    if(alts.some(a=>esBare(a).length>=5&&esLev(esBare(a),esBare(t))===1)) return 'close';
+    return 'wrong'; }
+  const ES_VERDICT={ exact:['ok','✓ Correct'], accents:['near','Almost: check the accents'], article:['near','Almost: mind the article'], close:['near','Almost: a small spelling slip'], wrong:['no','✗ Not quite'], blank:['no','Here’s the answer'] };
+  const ES_SUGGEST={ exact:3, accents:2, article:2, close:2, wrong:1, blank:1 };
+  function esFind(ctx,es){ const lc=String(ctx||'').toLowerCase(); for(const a of esAnswers(es)){ if(a.length<2) continue; const i=lc.indexOf(a.toLowerCase()); if(i>=0) return [i,i+a.length]; } return null; }
+  // The sentence you found it in, with the word marked (or blanked out when you have to produce it). Text only.
+  function esCtxNode(ctx,es,blank){ const d=el('div','es-ctx'); d.lang='es'; const hit=esFind(ctx,es); if(!hit){ d.textContent=ctx; return d; }
+    d.appendChild(document.createTextNode(ctx.slice(0,hit[0])));
+    if(blank){ const b=el('span','es-blank'); b.textContent='  '; b.setAttribute('aria-label','blank'); d.appendChild(b); }
+    else { const m=document.createElement('mark'); m.textContent=ctx.slice(hit[0],hit[1]); d.appendChild(m); }
+    d.appendChild(document.createTextNode(ctx.slice(hit[1]))); return d; }
+
+  /* -- the tab -- */
+  // Inputs keep their text in memory and get focus back after a redraw (e.g. when a sync finishes in the background).
+  function esTrack(inp,key){ inp.dataset.esf=key; inp.addEventListener('focus',()=>{ esFocusKey=key; });
+    inp.addEventListener('blur',()=>setTimeout(()=>{ if(inp.isConnected&&document.activeElement!==inp&&esFocusKey===key) esFocusKey=null; },0)); }
+  function esKeys(){ if(esKeysOn) return; esKeysOn=true;
+    document.addEventListener('keydown',e=>{ if(!data||data.ui.view!=='spanish'||esTab!=='practice'||!esSess||!esSess.cur) return;
+      if(e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]')) return; if(document.querySelector('.overlay[style*="flex"]')) return;
+      if(esSess.shown&&/^[1-4]$/.test(e.key)){ e.preventDefault(); esGrade(+e.key); }
+      else if(!esSess.shown&&(e.key===' '||e.key==='Enter')){ e.preventDefault(); esReveal(); } }); }
+  function renderSpanish(){
+    esKeys(); const wrap=el('div','esview'); const today=todayStr(), st=esStats(today);
+    wrap.appendChild(tx('div','pv-head','Español'));
+    const line=[st.total+(st.total===1?' item':' items'), st.learned+' learned', st.strong+' strong']; if(st.ret!=null) line.push(Math.round(st.ret*100)+'% remembered (30 days)');
+    wrap.appendChild(tx('div','small',line.join(' · ')));
+    const seg=el('div','seg es-tabs'); seg.setAttribute('role','group'); seg.setAttribute('aria-label','Spanish');
+    [['practice','Practice'],['add','Add'],['library','Library'],['write','Write']].forEach(([k,l])=>{
+      const b=tx('button',esTab===k?'active':'',l); b.type='button'; b.setAttribute('aria-pressed',String(esTab===k)); b.onclick=()=>{ esTab=k; esFocusKey=null; render(); }; seg.appendChild(b); });
+    wrap.appendChild(seg);
+    const body=el('div','es-body'); wrap.appendChild(body);
+    if(esTab==='add') esAddView(body); else if(esTab==='library') esLibraryView(body); else if(esTab==='write') esWriteView(body); else esPracticeView(body,st);
+    if(esFocusKey){ const k=esFocusKey; setTimeout(()=>{ const f=wrap.querySelector('[data-esf="'+k+'"]'); if(f&&f.isConnected&&!f.disabled&&document.activeElement!==f){ f.focus(); try{ const n=f.value.length; f.setSelectionRange(n,n); }catch(e){} } },0); }
+    return wrap; }
+
+  function esWeekNode(today){ const w=esWeek(today); const box=el('div','es-week');
+    const dots=el('div','es-dots'); dots.setAttribute('aria-label','Practised on '+w.days+' of '+w.goal+' days this week');
+    for(let i=0;i<w.goal;i++) dots.appendChild(el('span','es-dot'+(i<w.days?' on':'')));
+    box.appendChild(tx('div','es-ai-h','This week’s challenge')); box.appendChild(dots);
+    box.appendChild(tx('div','small',w.days+' of '+w.goal+' practice days'+(w.days>=w.goal?' ✓':'')+' · '+w.fresh+' of '+w.freshGoal+' new items'+(w.fresh>=w.freshGoal?' ✓':'')));
+    return box; }
+  function esPracticeView(body,st){
+    const s=esSess;
+    if(s&&s.cur){ body.appendChild(esCardView(s)); return; }
+    if(s&&s.finished){ const card=el('div','es-card');
+      card.appendChild(tx('div','es-big',s.done?'Done for now':'Nothing to review'));
+      if(s.done) card.appendChild(tx('div','small',s.done+' review'+(s.done===1?'':'s')+(s.again?(' · '+s.again+' to look at again (seen again in the session)'):'')+(s.ticked?' · Spanish practice ticked for today':'')));
+      const nd=esNextDue(); if(nd) card.appendChild(tx('div','small','Next review: '+(nd<=todayStr()?'today':fmtDate(nd))));
+      const row=el('div','es-row-actions'); const back=tx('button','ghost','Back'); back.type='button'; back.onclick=()=>{ esSess=null; render(); }; row.appendChild(back);
+      const more=st.due+st.fresh; if(more){ const go=tx('button','primary','Keep going ('+more+')'); go.type='button'; go.onclick=esStart; row.appendChild(go); }
+      const wr=tx('button','ghost','Write with today’s words'); wr.type='button'; wr.onclick=()=>{ esSess=null; esTab='write'; render(); }; row.appendChild(wr);
+      card.appendChild(row); body.appendChild(card); return; }
+    if(!st.total){ const box=el('div','es-card');
+      box.appendChild(tx('div','es-big','Start your list'));
+      box.appendChild(tx('div','small','Add words, phrases and idioms you meet in articles and podcasts, ideally with the sentence you found them in. Each one is practised two ways and comes back just before you’d forget it.'));
+      const b=tx('button','primary','Add your first one'); b.type='button'; b.style.marginTop='10px'; b.onclick=()=>{ esTab='add'; render(); }; box.appendChild(b);
+      body.appendChild(box); body.appendChild(esHow()); return; }
+    const card=el('div','es-card'); const n=st.due+st.fresh;
+    card.appendChild(tx('div','es-big-n',String(n)));
+    card.appendChild(tx('div','small',n?(st.due+' review'+(st.due===1?'':'s')+' · '+st.fresh+' new · about '+esMinutes(n)+' min'):'Nothing to practise right now.'));
+    if(!n){ const nd=esNextDue(); if(nd) card.appendChild(tx('div','small','Next review: '+(nd<=todayStr()?'today':fmtDate(nd))+'.'));
+      if(st.freshAll&&!esNewLeft(todayStr())) card.appendChild(tx('div','small',st.freshAll+' new item'+(st.freshAll===1?' waits':'s wait')+' for tomorrow (daily limit '+esSet().newPerDay+', change it in Library).')); }
+    if(st.needMeaning) card.appendChild(tx('div','small',st.needMeaning+' item'+(st.needMeaning===1?' needs':'s need')+' a meaning before it can be practised (see Library).'));
+    const row=el('div','es-row-actions'); const go=tx('button','primary','Start practice'); go.type='button'; go.disabled=!n; go.onclick=esStart; row.appendChild(go);
+    const add=tx('button','ghost','+ Add'); add.type='button'; add.onclick=()=>{ esTab='add'; render(); }; row.appendChild(add);
+    card.appendChild(row); card.appendChild(esWeekNode(todayStr())); body.appendChild(card); body.appendChild(esHow()); }
+  function esHow(){ const d=document.createElement('details'); d.className='es-how'; const sm=document.createElement('summary'); sm.textContent='How practice works'; d.appendChild(sm);
+    ['Each item is practised two ways: recognising it (what does it mean?) and producing it (type it in Spanish). Producing is harder and is what builds fluency, so it starts the day after you first see an item.',
+     'Recalling before you see the answer (retrieval practice) and spacing reviews out over days both improve long-term memory a lot. The schedule uses FSRS, the algorithm Anki uses, aiming for about 90% recall: each item comes back around when you’d otherwise start to forget it.',
+     'Rate honestly: Again if you didn’t get it, Hard if it was a struggle, Good if it came with some effort, Easy if it was instant. Items you miss come back sooner; ones you know drift further apart.',
+     'Keep the sentence you found an item in: words learned in context stick better and bring their usual partners (collocations) with them. Write the meaning in your own words, and use new words in your own sentences (the Write tab): producing language yourself is what moves words into active use.',
+     'Keyboard: Space or Enter shows the answer, 1–4 rates it.'].forEach(t=>d.appendChild(tx('p',null,t)));
+    return d; }
+  function esCardView(s){ const it=esItems().find(x=>x.id===s.cur.id); const f=s.cur.f; const card=el('div','es-card es-review'); if(!it) return card;
+    const meta=el('div','es-meta'); meta.appendChild(tx('span',null,(f==='p'?'Say it in Spanish':'What does it mean?')+' · '+ES_KINDS[it.k]+(s.cur.re?' · once more':'')));
+    meta.appendChild(tx('span',null,(s.total-s.q.length)+' of '+s.total)); card.appendChild(meta);
+    if(f==='r'){ const big=tx('div','es-big',it.es); big.lang='es'; card.appendChild(big); if(it.ctx) card.appendChild(esCtxNode(it.ctx,it.es,false)); }
+    else { card.appendChild(tx('div','es-big es-mean',it.en)); const blankOk=it.ctx&&esFind(it.ctx,it.es); if(blankOk&&!s.shown) card.appendChild(esCtxNode(it.ctx,it.es,true));
+      const inp=el('input','es-answer'); inp.type='text'; inp.lang='es'; inp.placeholder='Type it in Spanish'; inp.value=s.typed; inp.disabled=s.shown;
+      inp.setAttribute('aria-label','Your answer in Spanish'); inp.spellcheck=false; inp.autocomplete='off'; inp.setAttribute('autocapitalize','off'); inp.setAttribute('autocorrect','off');
+      inp.oninput=()=>{ s.typed=inp.value; }; inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); esReveal(); } }; esTrack(inp,'ans'); if(!s.shown) esFocusKey='ans';
+      card.appendChild(inp); }
+    if(!s.shown){ const row=el('div','es-row-actions');
+      const b=tx('button','primary',f==='p'?'Check':'Show meaning'); b.type='button'; b.onclick=esReveal; row.appendChild(b);
+      if(f==='p'){ const sh=tx('button','ghost','Show answer'); sh.type='button'; sh.onclick=()=>{ s.typed=''; esReveal(); }; row.appendChild(sh); }
+      const end=tx('button','ghost','End'); end.type='button'; end.onclick=()=>{ s.q=[]; s.cur=null; s.finished=true; if(s.done>0){ s.ticked=esTick(); persist(); } render(); }; row.appendChild(end);
+      card.appendChild(row); return card; }
+    if(f==='p'){ const v=ES_VERDICT[s.verdict]||ES_VERDICT.blank; card.appendChild(tx('div','es-verdict '+v[0],v[1])); const big=tx('div','es-big',it.es); big.lang='es'; card.appendChild(big); if(it.ctx) card.appendChild(esCtxNode(it.ctx,it.es,false)); }
+    else card.appendChild(tx('div','es-ans',it.en));
+    if(it.note) card.appendChild(tx('div','es-note',it.note));
+    if(it.src) card.appendChild(tx('div','small','From: '+it.src));
+    const fs=it[f]; if(fs&&fs.l>=6) card.appendChild(tx('div','es-note','This one keeps slipping. Try adding a note in your own words, or a sentence of your own that makes it memorable (✎ Edit).'));
+    const pv=fsrsPreview(s.cur.re?null:fs,todayStr()); const sug=f==='p'?ES_SUGGEST[s.verdict]||1:0;
+    const grades=el('div','es-grades'); ['Again','Hard','Good','Easy'].forEach((lab,i)=>{ const g=i+1; const b=el('button',g===sug?'sugg':''); b.type='button';
+      b.appendChild(tx('span',null,lab)); b.appendChild(tx('small',null,s.cur.re?(g===1?'again soon':'done'):(g===1?'again soon':fmtIvl(pv[g].iv))));
+      b.setAttribute('aria-label',lab+(s.cur.re?'':(', next in '+(g===1?'1 day':fmtIvl(pv[g].iv))))+(g===sug?' (suggested)':'')); b.onclick=()=>esGrade(g); grades.appendChild(b); });
+    card.appendChild(grades);
+    const tools=el('div','es-row-actions'); const ed=tx('button','ghost','✎ Edit'); ed.type='button'; ed.onclick=()=>esEditModal(it.id); tools.appendChild(ed); card.appendChild(tools);
+    return card; }
+
+  // Shared fields for adding and editing an item, bound to the object v.
+  function esFields(box,v,pre,track){ const out={};
+    const mk=(label,key,kind,ph,max,lang)=>{ const f=el('div','field'); const lab=tx('label',null,label); const inp=kind==='ta'?el('textarea','es-ta'):el('input');
+      if(kind!=='ta') inp.type='text'; inp.id=pre+'_'+key; lab.htmlFor=inp.id; inp.placeholder=ph||''; inp.maxLength=max; inp.value=v[key]||''; if(lang) inp.lang=lang;
+      inp.oninput=()=>{ v[key]=inp.value; if(out.onChange) out.onChange(key); }; if(track) esTrack(inp,pre+'_'+key);
+      f.appendChild(lab); f.appendChild(inp); box.appendChild(f); out[key]=inp; return inp; };
+    const row=el('div','field-row'); box.appendChild(row);
+    { const f=el('div','field'); f.style.flex='3'; const lab=tx('label',null,'Spanish'); const inp=el('input'); inp.type='text'; inp.id=pre+'_es'; lab.htmlFor=inp.id; inp.maxLength=200; inp.lang='es';
+      inp.placeholder='a word, phrase or idiom'; inp.value=v.es||''; inp.oninput=()=>{ v.es=inp.value; if(out.onChange) out.onChange('es'); }; if(track) esTrack(inp,pre+'_es'); f.appendChild(lab); f.appendChild(inp); row.appendChild(f); out.es=inp; }
+    { const f=el('div','field'); f.style.flex='1'; const lab=tx('label',null,'Type'); const sel=el('select'); sel.id=pre+'_k'; lab.htmlFor=sel.id;
+      Object.keys(ES_KINDS).forEach(k=>{ const o=el('option'); o.value=k; o.textContent=ES_KINDS[k]; sel.appendChild(o); }); sel.value=own(ES_KINDS,v.k)?v.k:'w'; sel.onchange=()=>{ v.k=sel.value; };
+      f.appendChild(lab); f.appendChild(sel); row.appendChild(f); }
+    mk('Meaning (in your own words, English or simple Spanish)','en','ta','what it means',500);
+    mk('Sentence where you found it (optional, helps memory)','ctx','ta','paste the sentence from the article or podcast',500,'es');
+    const srcIn=mk('Source (optional)','src','in','e.g. NYT en Español, a podcast name',80);
+    { const dl=el('datalist'); dl.id=pre+'_srcs'; Array.from(new Set(esItems().map(x=>x.src).filter(Boolean))).slice(-20).forEach(s=>{ const o=el('option'); o.value=s; dl.appendChild(o); }); srcIn.setAttribute('list',dl.id); box.appendChild(dl); }
+    mk('Note (optional)','note','ta','grammar, register, regional use, a memory hook…',1000);
+    return out; }
+
+  function esAddView(body){ const d=esDraft; const form=el('div','es-form'); body.appendChild(form);
+    const f=esFields(form,d,'esa',true);
+    const st=tx('div','es-status',d.msg||''); st.setAttribute('role','status'); form.appendChild(st);
+    const row=el('div','es-row-actions'); const save=el('button','primary'); save.type='button'; const label=()=>{ save.textContent=(d.en||'').trim()?'Save':'Save, add the meaning later'; }; label();
+    f.onChange=k=>{ if(k==='en') label(); }; save.onclick=()=>esSaveDraft(false); row.appendChild(save);
+    const clr=tx('button','ghost','Clear'); clr.type='button'; clr.onclick=()=>{ esDraft={ k:d.k, src:d.src }; esFocusKey='esa_es'; render(); }; row.appendChild(clr); form.appendChild(row);
+    form.appendChild(tx('div','small','Items without a meaning wait in the Library until you add one; only then are they practised.')); }
+  function esSaveDraft(force){ const d=esDraft; const es1=(d.es||'').trim().slice(0,200); if(!es1){ d.msg='Type the Spanish word or phrase first.'; render(); return; }
+    if(!force){ const dup=esItems().find(x=>esBare(x.es)===esBare(es1)); if(dup){ uiConfirm('You already have “'+dup.es+'” (added '+fmtDate(dup.add)+'). Save another copy?',()=>esSaveDraft(true),'Save anyway'); return; } }
+    if(esItems().length>=ES_MAX_ITEMS){ d.msg='Your list is full ('+ES_MAX_ITEMS+' items).'; render(); return; }
+    const e=esData(), en=(d.en||'').trim().slice(0,500);
+    e.items.push({ id:id(), es:es1, en, k:own(ES_KINDS,d.k)?d.k:'w', ctx:(d.ctx||'').trim().slice(0,500), src:(d.src||'').trim().slice(0,80), note:(d.note||'').trim().slice(0,1000), add:todayStr() });
+    esEnsureHabit();
+    esDraft={ k:d.k, src:d.src, msg:'Saved “'+es1+'”.'+(en?'':' It will be practised once it has a meaning.') }; esFocusKey='esa_es'; persist(); render(); }
+
+  function esEditModal(itemId){ const it=esItems().find(x=>x.id===itemId); if(!it) return;
+    const ov=el('div','overlay'); ov.style.display='flex'; ov.style.zIndex='118';
+    const box=el('div','modal es-form'); box.style.maxWidth='480px'; box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label','Edit '+it.es);
+    const head=el('div','modal-head'); const ht=tx('strong',null,'Edit'); ht.style.flex='1'; head.appendChild(ht); const x=tx('button','iconbtn','✕'); x.type='button'; x.setAttribute('aria-label','Close'); head.appendChild(x); box.appendChild(head);
+    const body=el('div','modal-body'); const v={ es:it.es, k:it.k, en:it.en, ctx:it.ctx, src:it.src, note:it.note }; esFields(body,v,'esm',false);
+    const face=(lab,s)=>lab+': '+(s?('next '+(s.due<=todayStr()?'today':fmtDate(s.due))+' · '+s.n+' review'+(s.n===1?'':'s')+(s.l?(' · missed '+s.l):'')):'not started');
+    body.appendChild(tx('div','small',face('Recognise',it.r))); body.appendChild(tx('div','small',face('Produce',it.p)));
+    body.appendChild(tx('div','small','Added '+fmtDate(it.add)+(it.u?(' · used in your writing '+it.u+(it.u===1?' time':' times')):'')));
+    box.appendChild(body);
+    const foot=el('div','modal-foot'); const del=tx('button','danger','Delete'); del.type='button';
+    const right=el('span'); right.style.cssText='display:flex; gap:8px;'; const reset=tx('button','ghost','Reset progress'); reset.type='button'; const save=tx('button','primary','Save'); save.type='button';
+    right.appendChild(reset); right.appendChild(save); foot.appendChild(del); foot.appendChild(right); box.appendChild(foot); ov.appendChild(box); document.body.appendChild(ov);
+    const keys=e=>{ if(e.key==='Escape'){ e.preventDefault(); close(); } }; document.addEventListener('keydown',keys);
+    const close=()=>{ ov.remove(); document.removeEventListener('keydown',keys); };
+    x.onclick=close; ov.addEventListener('mousedown',e=>{ if(e.target===ov) close(); });
+    del.onclick=()=>uiConfirm('Delete “'+it.es+'” and its practice history?',()=>{ const e=esData(); e.items=e.items.filter(y=>y.id!==itemId); close(); persist(); render(); });
+    reset.onclick=()=>uiConfirm('Start “'+it.es+'” again as a new item?',()=>{ const cur=esItems().find(y=>y.id===itemId); if(cur){ delete cur.r; delete cur.p; } close(); persist(); render(); },'Reset');
+    save.onclick=()=>{ const es1=(v.es||'').trim().slice(0,200); if(!es1){ uiInfo('The Spanish can’t be empty.'); return; } const cur=esItems().find(y=>y.id===itemId); if(!cur){ close(); return; }
+      Object.assign(cur,{ es:es1, k:own(ES_KINDS,v.k)?v.k:'w', en:(v.en||'').trim().slice(0,500), ctx:(v.ctx||'').trim().slice(0,500), src:(v.src||'').trim().slice(0,80), note:(v.note||'').trim().slice(0,1000) });
+      close(); persist(); render(); };
+    setTimeout(()=>{ const f=box.querySelector('#esm_es'); if(f) f.focus(); },0); }
+
+  function esStatus(it,today){ if(!esReady(it)) return ['needs meaning','warn']; if(!it.r&&!it.p) return ['new',''];
+    const dues=[it.r,it.p].filter(Boolean).map(s=>s.due).sort(); if(dues[0]<=today) return ['due',''];
+    if(!it.r||!it.p) return ['learning','']; return ['next '+shortDay(dues[0]),'']; }
+  function esLibraryView(body){ const today=todayStr();
+    const bar=el('div','pv-bar'); const q=el('input','jsearch pv-search'); q.type='search'; q.placeholder='Search Spanish, meaning, sentence or note…'; q.value=esQuery; q.setAttribute('aria-label','Search your Spanish list'); esTrack(q,'esq');
+    const sel=el('select'); sel.setAttribute('aria-label','Show'); [['all','All'],['due','Due today'],['new','New'],['meaning','Needs a meaning'],['slip','Keeps slipping'],['strong','Strong']].forEach(([k,l])=>{ const o=el('option'); o.value=k; o.textContent=l; sel.appendChild(o); }); sel.value=esFilter; sel.style.width='auto';
+    bar.appendChild(q); bar.appendChild(sel); body.appendChild(bar);
+    const list=el('div','es-list'); body.appendChild(list);
+    const fill=()=>{ list.innerHTML=''; const w=_fold(esQuery).trim().split(/\s+/).filter(Boolean);
+      let rows=esItems().filter(it=>{ if(w.length){ const hay=_fold(it.es+' '+it.en+' '+it.ctx+' '+it.note+' '+it.src); if(!w.every(x=>hay.includes(x))) return false; }
+        if(esFilter==='due') return esReady(it)&&[it.r,it.p].some(s=>s&&s.due<=today); if(esFilter==='new') return esReady(it)&&!it.r&&!it.p; if(esFilter==='meaning') return !esReady(it);
+        if(esFilter==='slip') return [it.r,it.p].some(s=>s&&s.l>=4); if(esFilter==='strong') return !!(it.r&&it.p&&it.r.s>=21&&it.p.s>=21); return true; });
+      rows=rows.slice().reverse();
+      if(!rows.length){ list.appendChild(tx('div','small pv-empty',esItems().length?'Nothing matches.':'Your list is empty. Add items from the Add tab.')); return; }
+      rows.slice(0,esLimit).forEach(it=>{ const b=el('button','es-item'); b.type='button'; const a=tx('span','es-i-es',it.es); a.lang='es'; b.appendChild(a);
+        b.appendChild(tx('span','es-i-en',it.en||'—')); const stt=esStatus(it,today); b.appendChild(tx('span','es-chip'+(stt[1]?' '+stt[1]:''),stt[0]));
+        b.setAttribute('aria-label',it.es+': '+(it.en||'no meaning yet')+'. '+stt[0]+'. Edit'); b.onclick=()=>esEditModal(it.id); list.appendChild(b); });
+      if(rows.length>esLimit){ const m=tx('button','ghost pv-more','Show more ('+(rows.length-esLimit)+')'); m.type='button'; m.onclick=()=>{ esLimit+=200; fill(); }; list.appendChild(m); } };
+    q.oninput=()=>{ esQuery=q.value; esLimit=80; fill(); }; sel.onchange=()=>{ esFilter=sel.value; esLimit=80; fill(); }; fill();
+    // settings
+    const d=document.createElement('details'); d.className='es-how es-settings'; const sm=document.createElement('summary'); sm.textContent='Spanish settings'; d.appendChild(sm); if(esSettingsOpen) d.open=true;
+    const num=(label,idn,val,lo,hi,hint,set)=>{ const f=el('div','field'); const lab=tx('label',null,label); const n=el('input'); n.type='number'; n.min=String(lo); n.max=String(hi); n.id=idn; lab.htmlFor=idn; n.value=String(val); n.style.width='90px';
+      n.onchange=()=>{ const e=esData(); e.set=e.set||{}; const v2=nInt(n.value,lo,hi,val); set(e.set,v2); n.value=String(v2); persist(); }; f.appendChild(lab); f.appendChild(n); if(hint) f.appendChild(tx('div','small',hint)); d.appendChild(f); };
+    num('New items per day','es_new',esSet().newPerDay,0,50,'About 6 a day keeps practice near 10 minutes once reviews build up. Reviews are never limited.',(o,v2)=>{ o.newPerDay=v2; });
+    num('Practice days per week (weekly challenge)','es_days',esSet().days,1,7,'',(o,v2)=>{ o.days=v2; });
+    { const l=el('label','opt-check'); l.style.cssText='display:flex; align-items:center; gap:8px; margin:6px 0;'; const c=el('input'); c.type='checkbox'; c.checked=!esPeek().habitOff; c.style.cssText='width:auto;margin:0;';
+      c.onchange=()=>{ const e=esData(); if(c.checked){ delete e.habitOff; const h=esEnsureHabit(); if(h) h.archived=false; } else e.habitOff=true; persist(); render(); };
+      l.appendChild(c); l.appendChild(document.createTextNode(' Tick a “Spanish practice” habit when I finish a review or save some writing')); d.appendChild(l); }
+    if(esItems().length) d.appendChild(exportBlock('Your Spanish list (CSV, e.g. for Anki or a spreadsheet)',esCSV,'spanish-'+todayStr()+'.csv','text/csv'));
+    d.addEventListener('toggle',()=>{ esSettingsOpen=d.open; });
+    body.appendChild(d); }
+  function esCSV(){ const q=v=>{ let s=String(v==null?'':v); if(/^[=+\-@\t\r]/.test(s)) s="'"+s; return '"'+s.replace(/"/g,'""')+'"'; };
+    const rows=[['spanish','meaning','type','context','source','note','added','next_review']];
+    esItems().forEach(it=>{ const due=[it.r,it.p].filter(Boolean).map(s=>s.due).sort()[0]||''; rows.push([it.es,it.en,ES_KINDS[it.k],it.ctx,it.src,it.note,it.add,due]); });
+    return rows.map(r=>r.map(q).join(',')).join('\n'); }
+
+  /* -- Write: use a few of your newest or shakiest items in your own sentences (no AI: you check yourself against your notes) -- */
+  function esPickForWriting(){ const today=todayStr(); const ready=esItems().filter(esReady); if(!ready.length) return [];
+    const score=it=>{ let s=0; if(it.add>=addDays(today,-14)) s+=3; if([it.r,it.p].some(f=>f&&f.l>=2)) s+=2; if(!it.p) s+=1; s-=Math.min(3,it.u||0); return s+Math.random(); };
+    return ready.map(it=>[score(it),it]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1].id); }
+  function esWriteView(body){ const w=esW; if(!w.pick||!w.pick.every(i=>esItems().some(x=>x.id===i))) w.pick=esPickForWriting();
+    const picks=w.pick.map(i=>esItems().find(x=>x.id===i)).filter(Boolean);
+    if(!picks.length){ body.appendChild(tx('div','small','Add a few items with meanings first; then this tab gives you three to use in your own sentences.')); return; }
+    body.appendChild(tx('div','small','Use these in a few sentences of your own: about your day, a ride, something you read. Check each against its meaning and example as you go.'));
+    const list=el('div','es-picks'); picks.forEach(it=>{ const c=el('div','es-pick'); const a=tx('div','es-i-es',it.es); a.lang='es'; c.appendChild(a); c.appendChild(tx('div','small',it.en));
+      if(it.ctx) c.appendChild(esCtxNode(it.ctx,it.es,false)); list.appendChild(c); }); body.appendChild(list);
+    const row0=el('div','es-row-actions'); const other=tx('button','ghost','Different words'); other.type='button'; other.onclick=()=>{ w.pick=esPickForWriting(); render(); }; row0.appendChild(other); body.appendChild(row0);
+    const ta=el('textarea','es-ta es-big-ta'); ta.lang='es'; ta.maxLength=3000; ta.placeholder='Escribe aquí…'; ta.value=w.text; ta.setAttribute('aria-label','Your Spanish writing'); esTrack(ta,'eswr');
+    ta.oninput=()=>{ w.text=ta.value; used.textContent=usedLine(); }; body.appendChild(ta);
+    // rough check: the first word of an item (minus a short ending, for other verb forms) appears in what you wrote
+    const stem=x=>{ const f=_fold(x).split(' ')[0]; return f.length>4?f.slice(0,-2):f; };
+    const usedLine=()=>{ const t=_fold(w.text); const n=picks.filter(it=>esAnswers(it.es).some(a=>stem(a)&&t.includes(stem(a)))).length; return n+' of '+picks.length+' used'; };
+    const used=tx('div','small',usedLine()); body.appendChild(used);
+    const row=el('div','es-row-actions'); const save=tx('button','primary','Save'); save.type='button';
+    save.onclick=()=>{ const t=w.text.trim().slice(0,3000); if(!t){ w.msg='Write something first.'; render(); return; } const e=esData(); e.writes=e.writes||[];
+      e.writes.push({ d:todayStr(), t, w:picks.map(x=>x.id) }); if(e.writes.length>ES_MAX_WRITES) e.writes.splice(0,e.writes.length-ES_MAX_WRITES);
+      picks.forEach(it=>{ it.u=(it.u||0)+1; }); const ticked=esTick(); w.text=''; w.pick=null; w.msg='Saved.'+(ticked?' Spanish practice ticked for today.':''); persist(); render(); };
+    row.appendChild(save); body.appendChild(row);
+    const st=tx('div','es-status',w.msg||''); st.setAttribute('role','status'); body.appendChild(st);
+    const past=(esPeek().writes||[]).slice().reverse();
+    if(past.length){ const d=document.createElement('details'); d.className='es-how'; const sm=document.createElement('summary'); sm.textContent='Your earlier writing ('+past.length+')'; d.appendChild(sm);
+      past.slice(0,30).forEach(x=>{ const p=el('div','es-past'); p.appendChild(tx('div','small',fmtDate(x.d)+(x.w.length?(' · '+x.w.map(i=>(esItems().find(y=>y.id===i)||{}).es).filter(Boolean).join(', ')):''))); const t=tx('div','es-out',x.t); t.lang='es'; p.appendChild(t); d.appendChild(p); });
+      body.appendChild(d); } }
+
+  // Today: a small card when there's something to practise.
+  function esTodayCard(){ if(!esItems().length) return null; const st=esStats(todayStr()); const n=st.due+st.fresh; if(!n) return null;
+    const card=el('div','tgcard es-today'); const top=el('div','tg-top'); top.appendChild(tx('span',null,'Spanish')); card.appendChild(top);
+    card.appendChild(tx('div','small',n+' to practise · about '+esMinutes(n)+' min'));
+    const goEs=()=>{ data.ui.view='spanish'; esTab='practice'; saveOut(); render(); }; card.onclick=goEs; card.setAttribute('role','button'); card.tabIndex=0; card.setAttribute('aria-label','Spanish: '+n+' to practise. Open');
+    card.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); goEs(); } };
+    return card; }
+
+  /* ---- Comeback mode: a habit that has gone quiet gets a fresh start, not a broken streak ----
+     Everything is worked out from your own log, ratings and journal in this note; nothing is sent anywhere. */
+  const QUIET_DAYS=14, XP_PER_RESTART=30;
+  let comebackFocus=null;
+  function doneDates(h){ const m=data.log[h.id]||{}; return Object.keys(m).filter(d=>isDoneOn(h,d)).sort(); }
+  // Quiet: done at least 3 times before, last done 14+ days ago.
+  function quietInfo(h){ if(!h||h.auto||h.archived) return null; const today=todayStr(), dd=doneDates(h); if(dd.length<3) return null;
+    const last=dd[dd.length-1]; if(last>=today) return null; const gap=daysBetweenISO(last,today); return gap>=QUIET_DAYS?{ last, gap, total:dd.length }:null; }
+  // Restarts: completions that come 14+ days after the previous one (with 3+ before). Derived from the log, so Undo stays consistent.
+  function restartsOf(h){ const dd=doneDates(h), out=[]; for(let i=3;i<dd.length;i++) if(daysBetweenISO(dd[i-1],dd[i])>=QUIET_DAYS) out.push(dd[i]); return out; }
+  function restartXP(){ let n=0; data.habits.forEach(h=>{ if(!h.auto) n+=restartsOf(h).length; }); return n*XP_PER_RESTART; }
+  // The comeback after the latest restart: completions since then, for up to 4 weeks.
+  function comebackRun(h){ if(!h||h.auto||h.archived) return null; const r=restartsOf(h); if(!r.length) return null; const start=r[r.length-1];
+    if(daysBetweenISO(start,todayStr())>28) return null; return { start, n:doneDates(h).filter(d=>d>=start).length }; }
+  function cbData(){ data.comeback=data.comeback||{}; return data.comeback; }
+  function cbPlan(h){ const p=((data.comeback||{}).plan||{})[h.id]; return (p&&p>=todayStr())?p:null; }
+  function cbSnoozed(h){ const s=((data.comeback||{}).snooze||{})[h.id]; return !!(s&&s>todayStr()); }
+  function tidyComeback(src){ const c=cObj(src); if(!c) return undefined; const o={};
+    ['plan','snooze'].forEach(k=>{ const m=cObj(c[k]); if(!m) return; const out=Object.create(null); Object.keys(m).slice(0,500).forEach(hid=>{ if(goodId(hid)&&goodDate(m[hid])) out[hid]=m[hid]; }); if(Object.keys(out).length) o[k]=out; });
+    return Object.keys(o).length?o:undefined; }
+  function cbSet(kind,h,date){ const c=cbData(); c[kind]=c[kind]||{}; if(date) c[kind][h.id]=date; else delete c[kind][h.id]; if(!Object.keys(c[kind]).length) delete c[kind]; if(!Object.keys(c).length) delete data.comeback; persist(); render(); }
+  // Fresh-start days: today, tomorrow, the coming Monday, the 1st of next month (people start more readily at new beginnings).
+  function cbStartDays(){ const t=todayStr(), out=[[t,'Today'],[addDays(t,1),'Tomorrow']];
+    const dow=new Date(t+'T00:00:00').getDay(); const mon=addDays(t,((8-dow)%7)||7); if(!out.some(x=>x[0]===mon)) out.push([mon,'Monday']);
+    const d=new Date(t+'T00:00:00'); const first=toISODate(new Date(d.getFullYear(),d.getMonth()+1,1)); if(!out.some(x=>x[0]===first)) out.push([first,new Date(first+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})]);
+    return out; }
+  // Your own evidence: how you rated days when you did this habit vs other days (last 180 days), shown only with enough data.
+  function cbEvidence(h){ const today=todayStr(), cut=addDays(today,-180), done=new Set(doneDates(h)); const r=ratings(), mb=moodByDay();
+    const val=d=>{ const x=r[d]; if(x) return x; const y=mb[d]; return (typeof y==='number')?y:null; };
+    let a=[],b=[]; for(let d=today; d>=cut; d=addDays(d,-1)){ const v=val(d); if(v==null) continue; (done.has(d)?a:b).push(v); }
+    if(a.length<5||b.length<5) return null; const ma=a.reduce((s,x)=>s+x,0)/a.length, mbv=b.reduce((s,x)=>s+x,0)/b.length; if(ma-mbv<0.3) return null;
+    return { on:Math.round(ma*10)/10, off:Math.round(mbv*10)/10, n:a.length }; }
+  // A line in your own words from a good day when you did this habit: a journal entry rated 4–5, or that day's note.
+  function cbQuote(h){ const done=new Set(doneDates(h)); const cand=[];
+    (data.entries||[]).forEach(e=>{ if(done.has(e.date)&&e.mood>=4&&typeof e.text==='string'&&e.text.trim().length>=20) cand.push([e.date,e.text]); });
+    const nt=(data.notes||{})[h.id]||{}; Object.keys(nt).forEach(d=>{ if(done.has(d)&&typeof nt[d]==='string'&&nt[d].trim().length>=20) cand.push([d,nt[d]]); });
+    if(!cand.length) return null; cand.sort((x,y)=>y[0].localeCompare(x[0])); const [d,t]=cand[0];
+    const plain=t.replace(/[*#>`_]+/g,'').replace(/\s+/g,' ').trim(); const m=plain.match(/^.{20,160}?[.!?](\s|$)/);
+    return { d, text:m?m[0].trim():(plain.length>160?plain.slice(0,157)+'…':plain) }; }
+  function comebackCard(){
+    const act=data.habits.filter(h=>!h.auto&&!h.archived);
+    const runs=act.map(h=>[h,comebackRun(h)]).filter(x=>x[1]&&x[1].n<5);
+    const quiet=act.map(h=>[h,quietInfo(h)]).filter(x=>x[1]&&!cbSnoozed(x[0])).sort((x,y)=>y[1].total-x[1].total);
+    if(!quiet.length&&!runs.length) return null;
+    const card=el('div','tgcard cb-card'); const top=el('div','tg-top'); top.appendChild(tx('span',null,quiet.length?'Fresh start':'Comeback')); card.appendChild(top);
+    runs.forEach(([h,r])=>card.appendChild(tx('div','cb-line',h.name+': back at it, '+r.n+' done since '+shortDay(r.start)+'. Keep it going.')));
+    if(!quiet.length) return card;
+    const pair=quiet.find(x=>x[0].id===comebackFocus)||quiet[0]; const h=pair[0], q=pair[1]; comebackFocus=h.id;
+    const head=el('div','cb-head'); const ic=el('span','hicon cb-ic',habitIconHTML(h.icon)); ic.style.color=safeColor(h.color,'var(--fg)'); head.appendChild(ic);
+    head.appendChild(tx('span',null,h.name+': '+q.gap+' days since you last did it. That happens. Pick a day to start fresh.')); card.appendChild(head);
+    const plan=cbPlan(h), today=todayStr();
+    if(plan===today) card.appendChild(tx('div','cb-line cb-today','Today’s your fresh start. One easy session is all it takes.'));
+    else if(plan) card.appendChild(tx('div','cb-line','Fresh start planned for '+fmtDate(plan)+'.'));
+    const row=el('div','cb-days'); row.setAttribute('role','group'); row.setAttribute('aria-label','Start '+h.name+' again on');
+    cbStartDays().forEach(([d,l])=>{ const b=tx('button','ghost'+(plan===d?' on':''),l); b.type='button'; b.setAttribute('aria-pressed',String(plan===d)); b.onclick=e=>{ e.stopPropagation(); cbSet('plan',h,d); }; row.appendChild(b); });
+    const not=tx('button','ghost cb-not','Not now'); not.type='button'; not.title='Hide this for a week'; not.onclick=e=>{ e.stopPropagation(); cbSet('snooze',h,addDays(today,7)); }; row.appendChild(not);
+    card.appendChild(row);
+    const ev=cbEvidence(h); if(ev) card.appendChild(tx('div','cb-ev','On days you did it, you rated your day '+ev.on+' on average, vs '+ev.off+' on other days ('+ev.n+' rated days; your own ratings, a pattern rather than proof).'));
+    const qt=cbQuote(h); if(qt){ const p=el('div','cb-quote'); p.appendChild(tx('span','cb-qd','You wrote on '+shortDay(qt.d)+': ')); p.appendChild(tx('q',null,qt.text)); card.appendChild(p); }
+    if(quiet.length>1){ const o=el('div','cb-others'); o.appendChild(tx('span','small','Also quiet: '));
+      quiet.filter(x=>x[0]!==h).slice(0,4).forEach(([hh])=>{ const b=tx('button','linklike',hh.name); b.type='button'; b.onclick=e=>{ e.stopPropagation(); comebackFocus=hh.id; render(); }; o.appendChild(b); }); card.appendChild(o); }
+    return card; }
+
   // Phones: move the date line up beside the toolbar buttons and fade the tab strip's edges when there are more tabs to scroll to.
   // Desktop widths: tabs that don't fit on the toolbar row go into a More menu (the active tab always stays visible).
   // Phones keep the single scrolling row of tabs.
@@ -4370,7 +4847,9 @@ const App = (function () {
       totalXP, levelInfo, totalCompletions, perfectDaysAllTime, earnedAchievements, ensureGamSeed, ACHIEVEMENTS,
       isDoneOn, setLog, metricOf, setMetric, metricAgg, workoutHabits, allWorkouts, collectJournal,
       parseGarminCSV, applyImport, guessHabit, allTimeTotals, spellIssues, getSpeller, tidySpell, spellRank, spellerReady:()=>!!speller,
-      _ui:{ openDayPanel, openDay, openEditor, openArchived, openSettings, openGoalEditor, openGoalWeight, openExperimentEditor, openYearReview, openDecisionEditor, openDecisionReview, openEntryEditor, importModal, weightImportModal, view:(v)=>{ data.ui.view=v; render(); }, readOnly:()=>readOnlyWhy },
+      _ui:{ openDayPanel, openDay, openEditor, openArchived, openSettings, openGoalEditor, openGoalWeight, openExperimentEditor, openYearReview, openDecisionEditor, openDecisionReview, openEntryEditor, importModal, weightImportModal, view:(v)=>{ data.ui.view=v; render(); }, readOnly:()=>readOnlyWhy, esTab:(t)=>{ esTab=t; esSess=null; data.ui.view='spanish'; render(); }, esStart:()=>esStart() },
+      fsrsStep, fsrsPreview, fsrsApply, esCompare, esCandidates, esStats, esWeek, tidyEs, esFuzz:(on)=>{ esFuzz=!!on; },
+      quietInfo, restartsOf, comebackRun, restartXP, cbEvidence, cbQuote, tidyComeback, cbStartDays,
       _get:()=>data, _set:(d)=>{data=d;} } };
 })();
 
