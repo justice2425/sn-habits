@@ -49,7 +49,8 @@ with sync_playwright() as p:
         if 'error' in q: shown.append((name, q['error'])); continue
         for m in ('&amp;', '&lt;', '&gt;', '&nbsp;', '&#', '<span', '<strong', '<div', '<svg', '<b>', '</'):
             if m in text.replace('<3', '').replace('<fast>', ''): shown.append((name, m))
-    ok('clean board: the fresh-start card and the Spanish tab appear', 'Fresh start' in ''.join(t for n, q, t in tour_clean if n == 'Today') and any('Español' in t for n, q, t in tour_clean if n.startswith('Spanish')))
+    today_txt = ''.join(t for n, q, t in tour_clean if n == 'Today')
+    ok('clean board: the thought for today, “On this day” and the Spanish tab appear; no XP or fresh-start card', 'A thought for today' in today_txt and 'On this day in' in today_txt and 'XP' not in today_txt and 'Fresh start' not in today_txt and any('Español' in t for n, q, t in tour_clean if n.startswith('Spanish')), today_txt[:200])
     ok('clean board: every screen opens, and no markup or entity is shown as text', not shown and not errs, (shown or errs)[:6])
     ok('user text keeps its own < and & characters', 'Windy & cold <3' in F().evaluate("()=>{ App._test._ui.openDayPanel(App._test.addDays(App._test.todayStr(),-1)); return document.body.innerText; }"))
     F().evaluate(CLOSE)
@@ -60,10 +61,10 @@ with sync_playwright() as p:
     ok('hostile note: on all ' + str(len(SCREENS)) + ' screens and dialogs nothing ran, no markup appeared, no prototype changed, no navigation', not bad, bad[:3])
     ok('hostile note: the text is shown as text', any(H[:30] in t for _, _, t in results))
     es = F().evaluate("()=>{ const e=App._test._get().es||{}; return { ids:(e.items||[]).map(i=>i.id), kinds:(e.items||[]).map(i=>i.k), set:e.set||null, log:Object.keys(e.log||{}), w:(e.writes||[]).map(x=>x.w) }; }")
-    cb = F().evaluate("()=>{ const c=App._test._get().comeback||{}; return { plan:Object.keys(c.plan||{}), snooze:Object.keys(c.snooze||{}) }; }")
-    ok('hostile note: Spanish and comeback data cleaned on load (no built-in names as ids, valid kinds and settings only)',
+    cb = F().evaluate("()=>{ const d=App._test._get(); return { comeback:('comeback' in d), fun:d.fun||null, gam:d.gam, attr:document.documentElement.getAttribute('data-fun') }; }")
+    ok('hostile note: Spanish data cleaned on load, old fresh-start data dropped, fun extras and badges kept to known ids only',
        '__proto__' not in es['ids'] and set(es['kinds']) <= {'w', 'p', 'i', 'g'} and es['set'] in (None, {'newPerDay': 6}) and es['log'] == [] and all('__proto__' not in w for w in es['w'])
-       and cb == {'plan': ['quiet1'], 'snooze': []}, [es, cb])
+       and cb['comeback'] is False and cb['fun']['themes'] == ['sunset'] and cb['fun']['badges'] == ['lucky'] and 'theme' not in cb['fun'] and 'last' not in cb['fun'] and cb['fun']['jr'][0] == 'moon' and all(x.isalpha() for x in cb['fun']['jr']) and set(cb['gam']) == {'seenAch', 'initialized'} and all(x.isalnum() and x not in ('toString',) for x in cb['gam']['seenAch']) and cb['attr'] is None, [es, cb])
     ok('hostile note: no page errors (built-in names as ids, prompts and words are handled)', not errs, errs[:3])
     allowed = ('http://127.0.0.1:8768/', 'http://127.0.0.1:8770/', 'http://127.0.0.1:8765/')
     ok('hostile note: nothing requested from anywhere but the plugin, the host and the coach', all(u.startswith(allowed) or u.startswith('data:') for u in reqs), [u for u in reqs if not u.startswith(allowed)][:5])

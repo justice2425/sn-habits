@@ -14,13 +14,14 @@ GitHub runs them automatically on every change (the **tests** job in `.github/wo
 |---|---|
 | `test_vectors` | The link v2 test values from the coach brief, in Python and in a real browser running Habits |
 | `test_link` | Sync, Today card, ride log (no duplicates, hand-entered days left alone), morning feel, coach stopped, wrong code, only one host contacted |
-| `test_plan` | "Followed the plan" habit, XP and badges, Training card, optional recovery numbers |
+| `test_plan` | "Followed the plan" habit and badges, weekly goal from the coach's plan, Training card, optional recovery numbers |
 | `test_signed` | Signed requests: impostor, switched-off link, old coach, mismatched code; the link code never appears in a request |
 | `test_security` | Built-in names as ride ids, 8 MB replies, oversized imports, spreadsheet formulas in the CSV export |
 | `test_sandbox` | A sandboxed frame like Standard Notes desktop: `Origin: null`, exports fall back to Copy, theme rules |
 | `test_ux` | Toolbar More menu, backup reminder, folding Today cards, habits-first setting |
 | `test_spanish` | Español tab, no AI: FSRS scheduling, typed-answer checking, adding/editing items, a review session that ticks the Spanish habit, the weekly challenge, the writing exercise, cleaning hand-edited data, no requests |
-| `test_comeback` | Fresh-start card for a habit quiet 2+ weeks: no broken streak, fresh-start days, own-evidence line only with enough data, comeback counter, +30 XP and badge, one Undo takes it back, “Not now” |
+| `test_fun` | 1.33: no XP or fresh-start card (old data dropped), a thought for today with its source, On this day, journeys, surprises at most once a day, colours, secret badges, easter eggs, reduced motion, your own weekly goal when not linked, one Undo after a badge |
+| `test_draft` | Journal drafts saved in the note as you type (new reflections and changes to old ones), kept per note, not Undo steps, cleaned on load |
 | `test_static` | No browser: the security policy exactly, every network/navigation API, every place HTML is written (constant, escaped or a vetted builder), pinned builders and spell checker, workflow basics |
 | `test_inject` | Markup, script and built-in property names in every field and a `__proto__` pollution attempt, on 24 screens and dialogs: nothing runs, no markup, no prototype change, no navigation; unreadable notes are never saved over |
 | `test_linkfuzz` | Replies signed for another nonce/status/body, unsigned, oversized or a 429 signed as a 200 are ignored; a signed hostile feed is cut to known fields; short link codes are never used |

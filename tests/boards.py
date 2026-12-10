@@ -19,6 +19,13 @@ clean["entries"].append({"id": "sw1", "date": D(30), "text": "Swim felt easy & s
 clean["es"] = {"items": [{"id": "s1", "es": "echar de menos", "en": "to miss", "ctx": "Echo de menos el mar & la playa.", "src": "NYT", "note": "Spain; “extrañar” in much of Latin America", "add": D(3)},
                          {"id": "s2", "es": "madrugar", "en": "to get up early", "add": D(2), "r": {"s": 3.7, "d": 5, "due": D(0), "last": D(4), "n": 1, "l": 0}}],
                "writes": [{"d": D(1), "t": "Hoy tuve que madrugar & salir.", "w": ["s2"]}]}
+# a year ago today (for “On this day”) and the fun extras
+try: LY = t.replace(year=t.year - 1).isoformat()
+except ValueError: LY = (t - dt.timedelta(days=365)).isoformat()
+clean["metrics"]["cyc"][LY] = {"dist": 31.5, "min": 105, "rpe": 6}
+clean["log"]["cyc"][LY] = True
+clean["entries"].append({"id": "ly1", "date": LY, "text": "First long ride of the year & it felt great <3", "mood": 5, "prompt": ""})
+clean["fun"] = {"themes": ["ocean"], "theme": "ocean", "badges": ["lucky"], "jr": ["ggb"]}
 hostile = json.loads(json.dumps(clean))
 hostile["habits"] = [habit('cyc', H, unit=H, workout=True, icon=H[:16]), habit('toString', 'constructor', icon='constructor', track='count', goal=3, unit=H),
                      habit('read', '__proto__', icon='toString'), habit('old', H, archived=True), habit('__proto__', 'old session', track='session'), habit('h9', 'Run', icon='ZZPWN')]
@@ -40,3 +47,8 @@ hostile["es"] = {"items": [{"id": "h1", "es": H[:200], "en": H, "ctx": H, "src":
                            {"id": "h3", "es": "x", "en": H, "add": D(1), "r": {"s": "9", "d": 5, "due": D(0), "last": D(3)}}],
                  "writes": [{"d": D(1), "t": H, "w": ["h1", "__proto__"]}], "log": {"__proto__": [1, 1, 1]}, "set": {"newPerDay": "<b>"}}
 hostile["comeback"] = {"plan": {"__proto__": D(0), "quiet1": D(0), "constructor": D(1)}, "snooze": {"toString": D(-3)}}
+hostile["entries"].append({"id": "lyh", "date": LY, "text": H, "mood": 5, "prompt": H})
+hostile["fun"] = {"themes": ["sunset", H, "__proto__", "constructor"], "theme": H, "badges": ["lucky", H, "constructor"], "jr": ["moon", "__proto__", H], "last": H, "__proto__": {"theme": "x"}}
+hostile["gam"] = {"initialized": True, "seenAch": [H, "__proto__", "first", "toString"], "seenLevel": H}
+hostile["jdraft"] = {"text": H, "pIdx": "__proto__", "date": H, "mood": H}
+hostile["jedit"] = {"id": "e1", "text": H, "date": D(1)}

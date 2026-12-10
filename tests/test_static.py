@@ -70,7 +70,7 @@ ok('built-in prototypes can’t be extended (defence against "__proto__" keys)',
 
 # d. Every place HTML is written: a constant, escaped, a vetted builder, or listed (with a reason) below
 SAFE_CALLS = {'esc', 'habitIconHTML', 'moodFace', 'safeColor', 'metric', 'moodEmoji'}
-SAFE_NAMES = {'FLAME', 'CHEVRON', 'POEM_ICON[slot]', 'POEM_ICON[now]'}
+SAFE_NAMES = {'FLAME', 'CHEVRON', 'BIKE_SVG', 'POEM_ICON[slot]', 'POEM_ICON[now]'}
 REVIEWED = {  # expression -> why it is safe
     ('innerHTML', 'html'): 'the el() helper itself: its third argument is checked at every call site',
     ('insertAdjacentHTML', "svg+'</svg>'"): 'weight chart: built only from fixed markup, numbers through N()=toFixed(1), class names from booleans and colours through safeColor()',
@@ -85,7 +85,7 @@ def snip(name):
     pats = {'esc': r"\n  const esc=s=>[^\n]*", 'el': r"\n  const el=\(tag,cls,html\)=>[^\n]*", 'tx': r"\n  function tx\(tag,cls,text\)[^\n]*",
             'habitIconHTML': r"\n  function habitIconHTML\(icon\)\{[^\n]*\n[^\n]*\n[^\n]*", 'moodFace': r"\n  function moodFace\(v\)\{[^\n]*\n[^\n]*",
             'metric': r"\n *const metric=\(n,l\)=>[^\n]*", 'safeColor': r"\n  function safeColor\(c,fallback\)\{[^\n]*", 'moodEmoji': r"\n  function moodEmoji\(v\)\{[^\n]*",
-            'FLAME': r"\n  const FLAME='[^'\n]*';", 'CHEVRON': r"\n  const CHEVRON='[^'\n]*';", 'POEM_ICON': r"\n  const POEM_ICON=\{[^\n]*",
+            'FLAME': r"\n  const FLAME='[^'\n]*';", 'CHEVRON': r"\n  const CHEVRON='[^'\n]*';", 'BIKE_SVG': r"\n  const BIKE_SVG='[^'\n]*';", 'POEM_ICON': r"\n  const POEM_ICON=\{[^\n]*",
             'habitIconKey': r"\n  const habitIconKey=[^\n]*", 'HABIT_SVG_BY_KEY': r"\n  const HABIT_SVG_BY_KEY=[^\n]*"}
     if name == 'vendor':
         a = js.find(jsscan.VENDOR_START); b = js.find("document.addEventListener('DOMContentLoaded'"); return js[a:b]
@@ -96,6 +96,7 @@ PINNED = {'esc': 'b891134ebcde011afb6d39056203b01cb5d8d12556e6e010bbfc2510f57954
           'safeColor': '7f117c776577f8ce2a552ce0f085a846307372de4b286057216efb2a21e235bd', 'moodEmoji': 'bb5ebb233dbee2c8adabf78d831618c7dc8a4b94a04aea27c63f2f974ff64528',
           'FLAME': 'ece9c4615450e71a18e151fee92832912ab9acf4a5c7e75df80dd4b80790f0e4', 'CHEVRON': '09884843454f7023717901c12d77ab2307e8a826ed5f84f66f005a7c47d35afa',
           'POEM_ICON': 'de0e4d6e236ec02fd637cf5412bea3d1d9f1446347951ab5280043a7d641787e', 'habitIconKey': '569f48d9341537049798e1b006d26f32013106850c05d7124270a444ad010c80',
+          'BIKE_SVG': '22b7517f14def6702d0e7668cd795a8b80111e64ae87d1bfda83bdd43c18f30e',
           'HABIT_SVG_BY_KEY': '99c33e22ed078ea90d1f2ae426816d3a03835ab68e640a3cdb171daa47c351fd'}
 changed = [n for n, h in PINNED.items() if snip(n) is None or sha(snip(n)) != h]
 ok('vetted HTML builders unchanged since review', not changed, changed)
